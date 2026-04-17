@@ -35,7 +35,7 @@ function BlogEdit() {
     supabase.from("blog_posts").select("*").eq("id", id).single().then(({ data }) => {
       if (data) setForm({
         title: data.title, slug: data.slug, excerpt: data.excerpt ?? "", content: data.content,
-        category: data.category ?? "", tags: (data.tags ?? []).join(", "), status: data.status,
+        category: data.category ?? "", tags: (data.tags ?? []).join(", "), status: (data.status === "published" ? "published" : "draft"),
         cover_image_url: data.cover_image_url ?? "", meta_title: data.meta_title ?? "", meta_description: data.meta_description ?? "",
       });
     });

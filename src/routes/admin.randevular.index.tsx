@@ -19,7 +19,7 @@ function AppointmentsPage() {
   }
   useEffect(() => { load(); }, []);
 
-  async function setStatus(id: string, status: string) {
+  async function setStatus(id: string, status: "pending" | "confirmed" | "completed" | "cancelled") {
     const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
     if (error) { toast.error(error.message); return; }
     toast.success("Güncellendi");

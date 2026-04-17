@@ -20,7 +20,21 @@ import { Route as CerezPolitikasiRouteImport } from './routes/cerez-politikasi'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
+import { Route as PanelIndexRouteImport } from './routes/panel.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminTariflerIndexRouteImport } from './routes/admin.tarifler.index'
+import { Route as AdminRandevularIndexRouteImport } from './routes/admin.randevular.index'
+import { Route as AdminDiyetPlanlariIndexRouteImport } from './routes/admin.diyet-planlari.index'
+import { Route as AdminDanisanlarIndexRouteImport } from './routes/admin.danisanlar.index'
+import { Route as AdminBlogIndexRouteImport } from './routes/admin.blog.index'
+import { Route as AdminAyarlarIndexRouteImport } from './routes/admin.ayarlar.index'
+import { Route as AdminDiyetPlanlariYeniRouteImport } from './routes/admin.diyet-planlari.yeni'
+import { Route as AdminDiyetPlanlariIdRouteImport } from './routes/admin.diyet-planlari.$id'
+import { Route as AdminDanisanlarYeniRouteImport } from './routes/admin.danisanlar.yeni'
+import { Route as AdminDanisanlarIdRouteImport } from './routes/admin.danisanlar.$id'
+import { Route as AdminBlogYeniRouteImport } from './routes/admin.blog.yeni'
+import { Route as AdminBlogIdRouteImport } from './routes/admin.blog.$id'
 
 const RandevuRoute = RandevuRouteImport.update({
   id: '/randevu',
@@ -77,9 +91,79 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuperadminIndexRoute = SuperadminIndexRouteImport.update({
+  id: '/superadmin/',
+  path: '/superadmin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PanelIndexRoute = PanelIndexRouteImport.update({
+  id: '/panel/',
+  path: '/panel/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTariflerIndexRoute = AdminTariflerIndexRouteImport.update({
+  id: '/tarifler/',
+  path: '/tarifler/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRandevularIndexRoute = AdminRandevularIndexRouteImport.update({
+  id: '/randevular/',
+  path: '/randevular/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDiyetPlanlariIndexRoute = AdminDiyetPlanlariIndexRouteImport.update({
+  id: '/diyet-planlari/',
+  path: '/diyet-planlari/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDanisanlarIndexRoute = AdminDanisanlarIndexRouteImport.update({
+  id: '/danisanlar/',
+  path: '/danisanlar/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBlogIndexRoute = AdminBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAyarlarIndexRoute = AdminAyarlarIndexRouteImport.update({
+  id: '/ayarlar/',
+  path: '/ayarlar/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDiyetPlanlariYeniRoute = AdminDiyetPlanlariYeniRouteImport.update({
+  id: '/diyet-planlari/yeni',
+  path: '/diyet-planlari/yeni',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDiyetPlanlariIdRoute = AdminDiyetPlanlariIdRouteImport.update({
+  id: '/diyet-planlari/$id',
+  path: '/diyet-planlari/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDanisanlarYeniRoute = AdminDanisanlarYeniRouteImport.update({
+  id: '/danisanlar/yeni',
+  path: '/danisanlar/yeni',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDanisanlarIdRoute = AdminDanisanlarIdRouteImport.update({
+  id: '/danisanlar/$id',
+  path: '/danisanlar/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBlogYeniRoute = AdminBlogYeniRouteImport.update({
+  id: '/blog/yeni',
+  path: '/blog/yeni',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBlogIdRoute = AdminBlogIdRouteImport.update({
+  id: '/blog/$id',
+  path: '/blog/$id',
   getParentRoute: () => AdminRoute,
 } as any)
 
@@ -96,6 +180,20 @@ export interface FileRoutesByFullPath {
   '/kvkk': typeof KvkkRoute
   '/randevu': typeof RandevuRoute
   '/admin/': typeof AdminIndexRoute
+  '/panel/': typeof PanelIndexRoute
+  '/superadmin/': typeof SuperadminIndexRoute
+  '/admin/blog/$id': typeof AdminBlogIdRoute
+  '/admin/blog/yeni': typeof AdminBlogYeniRoute
+  '/admin/danisanlar/$id': typeof AdminDanisanlarIdRoute
+  '/admin/danisanlar/yeni': typeof AdminDanisanlarYeniRoute
+  '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
+  '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
+  '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
+  '/admin/blog/': typeof AdminBlogIndexRoute
+  '/admin/danisanlar/': typeof AdminDanisanlarIndexRoute
+  '/admin/diyet-planlari/': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/randevular/': typeof AdminRandevularIndexRoute
+  '/admin/tarifler/': typeof AdminTariflerIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -109,6 +207,20 @@ export interface FileRoutesByTo {
   '/kvkk': typeof KvkkRoute
   '/randevu': typeof RandevuRoute
   '/admin': typeof AdminIndexRoute
+  '/panel': typeof PanelIndexRoute
+  '/superadmin': typeof SuperadminIndexRoute
+  '/admin/blog/$id': typeof AdminBlogIdRoute
+  '/admin/blog/yeni': typeof AdminBlogYeniRoute
+  '/admin/danisanlar/$id': typeof AdminDanisanlarIdRoute
+  '/admin/danisanlar/yeni': typeof AdminDanisanlarYeniRoute
+  '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
+  '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
+  '/admin/ayarlar': typeof AdminAyarlarIndexRoute
+  '/admin/blog': typeof AdminBlogIndexRoute
+  '/admin/danisanlar': typeof AdminDanisanlarIndexRoute
+  '/admin/diyet-planlari': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/randevular': typeof AdminRandevularIndexRoute
+  '/admin/tarifler': typeof AdminTariflerIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,6 +236,20 @@ export interface FileRoutesById {
   '/kvkk': typeof KvkkRoute
   '/randevu': typeof RandevuRoute
   '/admin/': typeof AdminIndexRoute
+  '/panel/': typeof PanelIndexRoute
+  '/superadmin/': typeof SuperadminIndexRoute
+  '/admin/blog/$id': typeof AdminBlogIdRoute
+  '/admin/blog/yeni': typeof AdminBlogYeniRoute
+  '/admin/danisanlar/$id': typeof AdminDanisanlarIdRoute
+  '/admin/danisanlar/yeni': typeof AdminDanisanlarYeniRoute
+  '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
+  '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
+  '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
+  '/admin/blog/': typeof AdminBlogIndexRoute
+  '/admin/danisanlar/': typeof AdminDanisanlarIndexRoute
+  '/admin/diyet-planlari/': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/randevular/': typeof AdminRandevularIndexRoute
+  '/admin/tarifler/': typeof AdminTariflerIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -140,6 +266,20 @@ export interface FileRouteTypes {
     | '/kvkk'
     | '/randevu'
     | '/admin/'
+    | '/panel/'
+    | '/superadmin/'
+    | '/admin/blog/$id'
+    | '/admin/blog/yeni'
+    | '/admin/danisanlar/$id'
+    | '/admin/danisanlar/yeni'
+    | '/admin/diyet-planlari/$id'
+    | '/admin/diyet-planlari/yeni'
+    | '/admin/ayarlar/'
+    | '/admin/blog/'
+    | '/admin/danisanlar/'
+    | '/admin/diyet-planlari/'
+    | '/admin/randevular/'
+    | '/admin/tarifler/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -153,6 +293,20 @@ export interface FileRouteTypes {
     | '/kvkk'
     | '/randevu'
     | '/admin'
+    | '/panel'
+    | '/superadmin'
+    | '/admin/blog/$id'
+    | '/admin/blog/yeni'
+    | '/admin/danisanlar/$id'
+    | '/admin/danisanlar/yeni'
+    | '/admin/diyet-planlari/$id'
+    | '/admin/diyet-planlari/yeni'
+    | '/admin/ayarlar'
+    | '/admin/blog'
+    | '/admin/danisanlar'
+    | '/admin/diyet-planlari'
+    | '/admin/randevular'
+    | '/admin/tarifler'
   id:
     | '__root__'
     | '/'
@@ -167,6 +321,20 @@ export interface FileRouteTypes {
     | '/kvkk'
     | '/randevu'
     | '/admin/'
+    | '/panel/'
+    | '/superadmin/'
+    | '/admin/blog/$id'
+    | '/admin/blog/yeni'
+    | '/admin/danisanlar/$id'
+    | '/admin/danisanlar/yeni'
+    | '/admin/diyet-planlari/$id'
+    | '/admin/diyet-planlari/yeni'
+    | '/admin/ayarlar/'
+    | '/admin/blog/'
+    | '/admin/danisanlar/'
+    | '/admin/diyet-planlari/'
+    | '/admin/randevular/'
+    | '/admin/tarifler/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -181,6 +349,8 @@ export interface RootRouteChildren {
   KayitRoute: typeof KayitRoute
   KvkkRoute: typeof KvkkRoute
   RandevuRoute: typeof RandevuRoute
+  PanelIndexRoute: typeof PanelIndexRoute
+  SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -262,6 +432,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/superadmin/': {
+      id: '/superadmin/'
+      path: '/superadmin'
+      fullPath: '/superadmin/'
+      preLoaderRoute: typeof SuperadminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/panel/': {
+      id: '/panel/'
+      path: '/panel'
+      fullPath: '/panel/'
+      preLoaderRoute: typeof PanelIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -269,15 +453,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/tarifler/': {
+      id: '/admin/tarifler/'
+      path: '/tarifler'
+      fullPath: '/admin/tarifler/'
+      preLoaderRoute: typeof AdminTariflerIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/randevular/': {
+      id: '/admin/randevular/'
+      path: '/randevular'
+      fullPath: '/admin/randevular/'
+      preLoaderRoute: typeof AdminRandevularIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/diyet-planlari/': {
+      id: '/admin/diyet-planlari/'
+      path: '/diyet-planlari'
+      fullPath: '/admin/diyet-planlari/'
+      preLoaderRoute: typeof AdminDiyetPlanlariIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/danisanlar/': {
+      id: '/admin/danisanlar/'
+      path: '/danisanlar'
+      fullPath: '/admin/danisanlar/'
+      preLoaderRoute: typeof AdminDanisanlarIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/blog/': {
+      id: '/admin/blog/'
+      path: '/blog'
+      fullPath: '/admin/blog/'
+      preLoaderRoute: typeof AdminBlogIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/ayarlar/': {
+      id: '/admin/ayarlar/'
+      path: '/ayarlar'
+      fullPath: '/admin/ayarlar/'
+      preLoaderRoute: typeof AdminAyarlarIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/diyet-planlari/yeni': {
+      id: '/admin/diyet-planlari/yeni'
+      path: '/diyet-planlari/yeni'
+      fullPath: '/admin/diyet-planlari/yeni'
+      preLoaderRoute: typeof AdminDiyetPlanlariYeniRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/diyet-planlari/$id': {
+      id: '/admin/diyet-planlari/$id'
+      path: '/diyet-planlari/$id'
+      fullPath: '/admin/diyet-planlari/$id'
+      preLoaderRoute: typeof AdminDiyetPlanlariIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/danisanlar/yeni': {
+      id: '/admin/danisanlar/yeni'
+      path: '/danisanlar/yeni'
+      fullPath: '/admin/danisanlar/yeni'
+      preLoaderRoute: typeof AdminDanisanlarYeniRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/danisanlar/$id': {
+      id: '/admin/danisanlar/$id'
+      path: '/danisanlar/$id'
+      fullPath: '/admin/danisanlar/$id'
+      preLoaderRoute: typeof AdminDanisanlarIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/blog/yeni': {
+      id: '/admin/blog/yeni'
+      path: '/blog/yeni'
+      fullPath: '/admin/blog/yeni'
+      preLoaderRoute: typeof AdminBlogYeniRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/blog/$id': {
+      id: '/admin/blog/$id'
+      path: '/blog/$id'
+      fullPath: '/admin/blog/$id'
+      preLoaderRoute: typeof AdminBlogIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminBlogIdRoute: typeof AdminBlogIdRoute
+  AdminBlogYeniRoute: typeof AdminBlogYeniRoute
+  AdminDanisanlarIdRoute: typeof AdminDanisanlarIdRoute
+  AdminDanisanlarYeniRoute: typeof AdminDanisanlarYeniRoute
+  AdminDiyetPlanlariIdRoute: typeof AdminDiyetPlanlariIdRoute
+  AdminDiyetPlanlariYeniRoute: typeof AdminDiyetPlanlariYeniRoute
+  AdminAyarlarIndexRoute: typeof AdminAyarlarIndexRoute
+  AdminBlogIndexRoute: typeof AdminBlogIndexRoute
+  AdminDanisanlarIndexRoute: typeof AdminDanisanlarIndexRoute
+  AdminDiyetPlanlariIndexRoute: typeof AdminDiyetPlanlariIndexRoute
+  AdminRandevularIndexRoute: typeof AdminRandevularIndexRoute
+  AdminTariflerIndexRoute: typeof AdminTariflerIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
+  AdminBlogIdRoute: AdminBlogIdRoute,
+  AdminBlogYeniRoute: AdminBlogYeniRoute,
+  AdminDanisanlarIdRoute: AdminDanisanlarIdRoute,
+  AdminDanisanlarYeniRoute: AdminDanisanlarYeniRoute,
+  AdminDiyetPlanlariIdRoute: AdminDiyetPlanlariIdRoute,
+  AdminDiyetPlanlariYeniRoute: AdminDiyetPlanlariYeniRoute,
+  AdminAyarlarIndexRoute: AdminAyarlarIndexRoute,
+  AdminBlogIndexRoute: AdminBlogIndexRoute,
+  AdminDanisanlarIndexRoute: AdminDanisanlarIndexRoute,
+  AdminDiyetPlanlariIndexRoute: AdminDiyetPlanlariIndexRoute,
+  AdminRandevularIndexRoute: AdminRandevularIndexRoute,
+  AdminTariflerIndexRoute: AdminTariflerIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -294,6 +586,8 @@ const rootRouteChildren: RootRouteChildren = {
   KayitRoute: KayitRoute,
   KvkkRoute: KvkkRoute,
   RandevuRoute: RandevuRoute,
+  PanelIndexRoute: PanelIndexRoute,
+  SuperadminIndexRoute: SuperadminIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
