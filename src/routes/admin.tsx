@@ -22,7 +22,8 @@ export const Route = createFileRoute("/admin")({
   component: AdminLayout,
 });
 
-const nav = [
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean };
+const nav: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/admin/danisanlar", label: "Danışanlar", icon: Users },
   { to: "/admin/randevular", label: "Randevular", icon: CalendarDays },
@@ -30,7 +31,7 @@ const nav = [
   { to: "/admin/tarifler", label: "Tarifler", icon: ChefHat },
   { to: "/admin/blog", label: "Blog", icon: FileText },
   { to: "/admin/ayarlar", label: "Site Ayarları", icon: SettingsIcon },
-] as const;
+];
 
 function AdminLayout() {
   const { user, isStaff, isSuperAdmin, loading, signOut } = useAuth();
