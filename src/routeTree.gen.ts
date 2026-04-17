@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as RandevuRouteImport } from './routes/randevu'
 import { Route as KvkkRouteImport } from './routes/kvkk'
+import { Route as KayitRouteImport } from './routes/kayit'
 import { Route as IletisimRouteImport } from './routes/iletisim'
 import { Route as HizmetlerRouteImport } from './routes/hizmetler'
 import { Route as HakkimdaRouteImport } from './routes/hakkimda'
+import { Route as GirisRouteImport } from './routes/giris'
 import { Route as CerezPolitikasiRouteImport } from './routes/cerez-politikasi'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as IndexRouteImport } from './routes/index'
@@ -26,6 +28,11 @@ const RandevuRoute = RandevuRouteImport.update({
 const KvkkRoute = KvkkRouteImport.update({
   id: '/kvkk',
   path: '/kvkk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KayitRoute = KayitRouteImport.update({
+  id: '/kayit',
+  path: '/kayit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IletisimRoute = IletisimRouteImport.update({
@@ -41,6 +48,11 @@ const HizmetlerRoute = HizmetlerRouteImport.update({
 const HakkimdaRoute = HakkimdaRouteImport.update({
   id: '/hakkimda',
   path: '/hakkimda',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GirisRoute = GirisRouteImport.update({
+  id: '/giris',
+  path: '/giris',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CerezPolitikasiRoute = CerezPolitikasiRouteImport.update({
@@ -63,9 +75,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/blog': typeof BlogRoute
   '/cerez-politikasi': typeof CerezPolitikasiRoute
+  '/giris': typeof GirisRoute
   '/hakkimda': typeof HakkimdaRoute
   '/hizmetler': typeof HizmetlerRoute
   '/iletisim': typeof IletisimRoute
+  '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
   '/randevu': typeof RandevuRoute
 }
@@ -73,9 +87,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/blog': typeof BlogRoute
   '/cerez-politikasi': typeof CerezPolitikasiRoute
+  '/giris': typeof GirisRoute
   '/hakkimda': typeof HakkimdaRoute
   '/hizmetler': typeof HizmetlerRoute
   '/iletisim': typeof IletisimRoute
+  '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
   '/randevu': typeof RandevuRoute
 }
@@ -84,9 +100,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/blog': typeof BlogRoute
   '/cerez-politikasi': typeof CerezPolitikasiRoute
+  '/giris': typeof GirisRoute
   '/hakkimda': typeof HakkimdaRoute
   '/hizmetler': typeof HizmetlerRoute
   '/iletisim': typeof IletisimRoute
+  '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
   '/randevu': typeof RandevuRoute
 }
@@ -96,9 +114,11 @@ export interface FileRouteTypes {
     | '/'
     | '/blog'
     | '/cerez-politikasi'
+    | '/giris'
     | '/hakkimda'
     | '/hizmetler'
     | '/iletisim'
+    | '/kayit'
     | '/kvkk'
     | '/randevu'
   fileRoutesByTo: FileRoutesByTo
@@ -106,9 +126,11 @@ export interface FileRouteTypes {
     | '/'
     | '/blog'
     | '/cerez-politikasi'
+    | '/giris'
     | '/hakkimda'
     | '/hizmetler'
     | '/iletisim'
+    | '/kayit'
     | '/kvkk'
     | '/randevu'
   id:
@@ -116,9 +138,11 @@ export interface FileRouteTypes {
     | '/'
     | '/blog'
     | '/cerez-politikasi'
+    | '/giris'
     | '/hakkimda'
     | '/hizmetler'
     | '/iletisim'
+    | '/kayit'
     | '/kvkk'
     | '/randevu'
   fileRoutesById: FileRoutesById
@@ -127,9 +151,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BlogRoute: typeof BlogRoute
   CerezPolitikasiRoute: typeof CerezPolitikasiRoute
+  GirisRoute: typeof GirisRoute
   HakkimdaRoute: typeof HakkimdaRoute
   HizmetlerRoute: typeof HizmetlerRoute
   IletisimRoute: typeof IletisimRoute
+  KayitRoute: typeof KayitRoute
   KvkkRoute: typeof KvkkRoute
   RandevuRoute: typeof RandevuRoute
 }
@@ -148,6 +174,13 @@ declare module '@tanstack/react-router' {
       path: '/kvkk'
       fullPath: '/kvkk'
       preLoaderRoute: typeof KvkkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kayit': {
+      id: '/kayit'
+      path: '/kayit'
+      fullPath: '/kayit'
+      preLoaderRoute: typeof KayitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/iletisim': {
@@ -169,6 +202,13 @@ declare module '@tanstack/react-router' {
       path: '/hakkimda'
       fullPath: '/hakkimda'
       preLoaderRoute: typeof HakkimdaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/giris': {
+      id: '/giris'
+      path: '/giris'
+      fullPath: '/giris'
+      preLoaderRoute: typeof GirisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cerez-politikasi': {
@@ -199,12 +239,23 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BlogRoute: BlogRoute,
   CerezPolitikasiRoute: CerezPolitikasiRoute,
+  GirisRoute: GirisRoute,
   HakkimdaRoute: HakkimdaRoute,
   HizmetlerRoute: HizmetlerRoute,
   IletisimRoute: IletisimRoute,
+  KayitRoute: KayitRoute,
   KvkkRoute: KvkkRoute,
   RandevuRoute: RandevuRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

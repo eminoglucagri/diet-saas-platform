@@ -1,4 +1,4 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, Link, createRootRoute, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -6,6 +6,9 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { CookieBanner } from "@/components/site/CookieBanner";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { siteConfig } from "@/config/site";
+import { AuthProvider } from "@/hooks/use-auth";
+import { SiteSettingsProvider } from "@/hooks/use-site-settings";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -44,18 +47,11 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      {
-        rel: "preconnect",
-        href: "https://fonts.googleapis.com",
-      },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&display=swap",
       },
     ],
   }),
@@ -79,6 +75,25 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  return (
+    <AuthProvider>
+      <SiteSettingsProvider>
+        <LayoutSwitcher />
+        <Toaster />
+      </SiteSettingsProvider>
+    </AuthProvider>
+  );
+}
+
+function LayoutSwitcher() {
+  const { pathname } = useLocation();
+  const isAdmin = pathname.startsWith("/admin") || pathname.startsWith("/superadmin") || pathname.startsWith("/panel");
+  const isAuth = pathname === "/giris" || pathname === "/kayit";
+
+  if (isAdmin || isAuth) {
+    return <Outlet />;
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
