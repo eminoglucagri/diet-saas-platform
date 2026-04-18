@@ -281,13 +281,21 @@ function HomePage() {
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {testimonials.map((t) => (
             <figure
-              key={t.name}
+              key={t.id}
               className="rounded-2xl border border-border bg-card p-6"
             >
               <Quote className="h-6 w-6 text-brand/40" />
-              <blockquote className="mt-3 text-sm text-foreground">"{t.text}"</blockquote>
+              <div className="mt-2 flex gap-0.5">
+                {[...Array(t.rating)].map((_, i) => (
+                  <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                ))}
+              </div>
+              {t.title && (
+                <p className="mt-2 text-sm font-semibold text-foreground">{t.title}</p>
+              )}
+              <blockquote className="mt-2 text-sm text-foreground">"{t.content}"</blockquote>
               <figcaption className="mt-4 text-sm font-medium text-muted-foreground">
-                — {t.name}
+                — {t.display_name}
               </figcaption>
             </figure>
           ))}
