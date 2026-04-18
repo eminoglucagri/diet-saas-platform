@@ -10,13 +10,23 @@ Deno.serve(async (req) => {
 
     // Plan: önce body'den (admin tarafı), yoksa danışanın aktif planından
     let plan_data = bodyPlanData;
+    let methodInfo: { name: string; avoid?: string[] } | null = null;
     if (!plan_data) {
       const ctx = await getClientContext(req.headers.get("Authorization"));
       plan_data = ctx?.activePlan?.plan_data;
+      const m = ctx?.activePlan?.method;
+      if (m) {
+        const r = m.restrictions as { avoid?: string[] } | undefined;
+        methodInfo = { name: m.name, avoid: r?.avoid };
+      }
     }
     if (!plan_data) throw new Error("Plan verisi gerekli — aktif diyet planınız yok gibi görünüyor.");
 
-    const system = `Sen bir Türk diyetisyen asistanısın. Haftalık diyet planından, market alışveriş listesi çıkarırsın. Türkçe kategorilere ayır, miktarları topla. SADECE JSON döner.`;
+    const methodLine = methodInfo
+      ? `\n\nDİYET METODU: ${methodInfo.name}.${methodInfo.avoid?.length ? ` Bu malzemeleri listeye ASLA EKLEME: ${methodInfo.avoid.join(", ")}.` : ""}`
+      : "";
+
+    const system = `Sen bir Türk diyetisyen asistanısın. Haftalık diyet planından, market alışveriş listesi çıkarırsın. Türkçe kategorilere ayır, miktarları topla. SADECE JSON döner.${methodLine}`;
     const user = `Aşağıdaki haftalık diyet planını analiz et ve birleştirilmiş alışveriş listesi üret. Aynı malzemenin miktarlarını topla.
 
 Plan: ${JSON.stringify(plan_data).slice(0, 8000)}

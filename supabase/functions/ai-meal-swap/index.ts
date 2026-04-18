@@ -25,8 +25,20 @@ Deno.serve(async (req) => {
 
     const allergies = (ctx.profile.allergies ?? []).join(", ") || "yok";
     const prefs = (ctx.profile.dietary_preferences ?? []).join(", ") || "yok";
+    const method = plan.method;
+    const restr = method?.restrictions as { avoid?: string[]; avoid_phase1?: string[]; limit?: string[] } | undefined;
 
-    const system = `Sen Türk mutfağına hakim bir diyetisyensin. Bir öğünü, aynı kalori ve makro aralığında, danışanın alerjilerine ve tercihlerine uygun bir alternatifle değiştirirsin. SADECE JSON döner.`;
+    const methodLines = method
+      ? `\n\nUYULMASI ZORUNLU DİYET METODU: ${method.name}\n${method.ai_prompt_template ?? ""}\n${
+          restr?.avoid?.length ? `Bu metotta YASAK: ${restr.avoid.join(", ")}\n` : ""
+        }${
+          plan.phase === "Eliminasyon (2-6 hafta)" && restr?.avoid_phase1?.length
+            ? `Faz 1 ek yasak: ${restr.avoid_phase1.join(", ")}\n`
+            : ""
+        }${restr?.limit?.length ? `Sınırlı: ${restr.limit.join(", ")}\n` : ""}Önereceğin alternatif bu kurallara KESİNLİKLE uymalı.`
+      : "";
+
+    const system = `Sen Türk mutfağına hakim bir diyetisyensin. Bir öğünü, aynı kalori ve makro aralığında, danışanın alerjilerine, tercihlerine ve uyguladığı diyet metoduna uygun bir alternatifle değiştirirsin. SADECE JSON döner.${methodLines}`;
     const user = `Danışanın aktif planındaki şu öğünü değiştirmek istiyor:
 
 Mevcut öğün: ${targetMeal.name}
@@ -39,8 +51,9 @@ Danışan profili:
 - Beslenme tercihi: ${prefs}
 - Hedef: ${ctx.profile.goal ?? "genel sağlık"}
 - Günlük plan hedefi: ${plan.daily_calorie_target ?? "?"} kcal
+${method ? `- Uygulanan metot: ${method.name}${plan.phase ? ` (${plan.phase})` : ""}` : ""}
 
-Aynı kalori (±10%) ve benzer makro dağılımında, Türk mutfağından, pratik bir alternatif öner.
+Aynı kalori (±10%) ve benzer makro dağılımında, Türk mutfağından, ${method ? `${method.name} metoduna uyumlu` : "pratik"} bir alternatif öner.
 
 JSON şeması:
 {

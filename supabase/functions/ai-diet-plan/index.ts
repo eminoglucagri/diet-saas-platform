@@ -1,16 +1,75 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { callLovableAI, extractJSON } from "../_shared/ai.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { client, daily_calories, notes } = await req.json();
+    const { client, daily_calories, notes, method_code, method_customizations, phase } = await req.json();
     if (!client?.full_name) throw new Error("Danışan bilgisi eksik");
 
-    const system = `Sen Türkiye'de çalışan deneyimli bir klinik diyetisyensin. Türk mutfağına uygun, mevsiminde, ulaşılabilir malzemelerle haftalık beslenme planı hazırlarsın. SADECE geçerli JSON döner; başka açıklama yazmazsın. Tıbbi tavsiye yerine geçmediğine dair "disclaimer" alanı eklersin.`;
+    // Method bilgisini DB'den çek (varsa)
+    let method: {
+      code: string;
+      name: string;
+      category: string;
+      ai_prompt_template: string | null;
+      restrictions: Record<string, unknown>;
+      default_macros: Record<string, unknown>;
+      meal_pattern: Record<string, unknown>;
+      medical_review_required: boolean;
+    } | null = null;
 
-    const user = `Aşağıdaki danışan için haftalık beslenme planı üret.
+    if (method_code) {
+      const url = Deno.env.get("SUPABASE_URL")!;
+      const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const admin = createClient(url, service);
+      const { data } = await admin
+        .from("diet_methods")
+        .select("code,name,category,ai_prompt_template,restrictions,default_macros,meal_pattern,medical_review_required")
+        .eq("code", method_code)
+        .maybeSingle();
+      method = data;
+      if (!method) throw new Error(`Diyet metodu bulunamadı: ${method_code}`);
+    }
+
+    const macros = method?.default_macros as { carbs_pct?: number; protein_pct?: number; fat_pct?: number } | undefined;
+    const restr = method?.restrictions as { avoid?: string[]; avoid_phase1?: string[]; limit?: string[]; encourage?: string[] } | undefined;
+    const mealPattern = method?.meal_pattern as { meals_per_day?: number; snacks?: number; notes?: string } | undefined;
+    const customNotes = (method_customizations as { notes?: string } | undefined)?.notes;
+
+    const methodSection = method
+      ? `\n\nDİYET METODU: ${method.name}\n${method.ai_prompt_template ?? ""}\n${
+          phase ? `Aktif faz: ${phase}\n` : ""
+        }${
+          restr?.avoid?.length ? `YASAK YİYECEKLER: ${restr.avoid.join(", ")}\n` : ""
+        }${
+          phase === "Eliminasyon (2-6 hafta)" && restr?.avoid_phase1?.length
+            ? `FAZ 1 EK YASAKLAR: ${restr.avoid_phase1.join(", ")}\n`
+            : ""
+        }${
+          restr?.limit?.length ? `SINIRLI: ${restr.limit.join(", ")}\n` : ""
+        }${
+          restr?.encourage?.length ? `TEŞVİK EDİLEN: ${restr.encourage.join(", ")}\n` : ""
+        }${
+          macros
+            ? `MAKRO HEDEFİ: Karb %${macros.carbs_pct}, Protein %${macros.protein_pct}, Yağ %${macros.fat_pct}\n`
+            : ""
+        }${
+          mealPattern ? `ÖĞÜN DÜZENİ: ${mealPattern.meals_per_day ?? 3} ana + ${mealPattern.snacks ?? 2} ara öğün${mealPattern.notes ? ` (${mealPattern.notes})` : ""}\n` : ""
+        }${
+          customNotes ? `DİYETİSYEN ÖZELLEŞTİRMESİ: ${customNotes}\n` : ""
+        }Bu kurallara KESİNLİKLE uy. Yasak yiyecekleri planda KULLANMA.`
+      : "";
+
+    const system = `Sen Türkiye'de çalışan deneyimli bir klinik diyetisyensin. ${
+      method
+        ? `Bilimsel ${method.name} metodunu uygulayan`
+        : "Türk mutfağına uygun"
+    }, mevsiminde, ulaşılabilir malzemelerle haftalık beslenme planı hazırlarsın. SADECE geçerli JSON döner; başka açıklama yazmazsın. "disclaimer" alanı eklersin.${methodSection}`;
+
+    const user = `Aşağıdaki danışan için ${method ? `${method.name} metoduna SIKI SIKI uyumlu` : ""} haftalık beslenme planı üret.
 Danışan:
 - Ad: ${client.full_name}
 - Cinsiyet: ${client.gender ?? "belirtilmemiş"}
@@ -19,14 +78,16 @@ Danışan:
 - Hedef: ${client.goal ?? "genel sağlık"}
 - Aktivite: ${client.activity_level ?? "orta"}
 - Alerjiler: ${(client.allergies ?? []).join(", ") || "yok"}
+- Sağlık durumları: ${(client.health_conditions ?? []).join(", ") || "yok"}
 - Tercihler: ${(client.dietary_preferences ?? []).join(", ") || "standart"}
 - Günlük kalori hedefi: ${daily_calories} kcal
 - Ek notlar: ${notes || "yok"}
 
 Şu JSON şemasında dön:
 {
-  "title": "string",
-  "description": "string",
+  "title": "string (metod adıyla başlasın)",
+  "description": "string (2 cümle, metodun temel mantığı)",
+  "method_code": "${method?.code ?? ""}",
   "protein_g": number,
   "carbs_g": number,
   "fat_g": number,
@@ -42,11 +103,11 @@ Danışan:
   "tips": ["..."],
   "disclaimer": "Bu plan tıbbi tavsiye yerine geçmez."
 }
-7 gün üret. Türk mutfağı (mercimek çorbası, bulgur pilavı, zeytinyağlılar, yoğurt vb.) yoğun olsun.`;
+7 gün üret. Türk mutfağı (mercimek çorbası, bulgur pilavı, zeytinyağlılar, yoğurt vb.) yoğun olsun ama metot kurallarını ASLA çiğneme.`;
 
     const text = await callLovableAI({ system, user, json: true });
     const plan = extractJSON(text);
-    return new Response(JSON.stringify({ plan }), {
+    return new Response(JSON.stringify({ plan, method: method ? { code: method.code, name: method.name } : null }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

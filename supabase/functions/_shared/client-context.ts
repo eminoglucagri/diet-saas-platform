@@ -22,6 +22,19 @@ export type ClientContext = {
     carbs_g: number | null;
     fat_g: number | null;
     plan_data: Record<string, unknown>;
+    phase: string | null;
+    method_customizations: Record<string, unknown>;
+    method: {
+      id: string;
+      code: string;
+      name: string;
+      category: string;
+      ai_prompt_template: string | null;
+      restrictions: Record<string, unknown>;
+      default_macros: Record<string, unknown>;
+      phases: string[] | null;
+      medical_review_required: boolean;
+    } | null;
   } | null;
   todayCalories: number;
   recentLogsSummary: string;
@@ -70,7 +83,7 @@ export async function getClientContext(authHeader: string | null): Promise<Clien
   const [planRes, todayLogsRes, weightRes] = await Promise.all([
     admin
       .from("diet_plans")
-      .select("id,title,daily_calorie_target,protein_g,carbs_g,fat_g,plan_data")
+      .select("id,title,daily_calorie_target,protein_g,carbs_g,fat_g,plan_data,phase,method_customizations,method:diet_methods(id,code,name,category,ai_prompt_template,restrictions,default_macros,phases,medical_review_required)")
       .eq("client_id", client.id)
       .eq("is_active", true)
       .order("created_at", { ascending: false })
@@ -132,6 +145,17 @@ export function buildContextPrompt(ctx: ClientContext | null): string {
     lines.push(
       `\nAKTİF DİYET PLANI: "${plan.title}" — Günlük hedef ${plan.daily_calorie_target ?? "?"} kcal, P${plan.protein_g ?? "?"}g / K${plan.carbs_g ?? "?"}g / Y${plan.fat_g ?? "?"}g`,
     );
+    if (plan.method) {
+      lines.push(`DİYET METODU: ${plan.method.name} (${plan.method.code})${plan.phase ? ` — Faz: ${plan.phase}` : ""}`);
+      if (plan.method.ai_prompt_template) {
+        lines.push(`METOT KURALLARI: ${plan.method.ai_prompt_template}`);
+      }
+      const r = plan.method.restrictions as { avoid?: string[]; limit?: string[] } | undefined;
+      if (r?.avoid?.length) lines.push(`Bu metotta YASAK: ${r.avoid.join(", ")}`);
+      if (r?.limit?.length) lines.push(`Bu metotta SINIRLI: ${r.limit.join(", ")}`);
+      const mc = plan.method_customizations as { notes?: string } | undefined;
+      if (mc?.notes) lines.push(`Diyetisyen özelleştirmesi: ${mc.notes}`);
+    }
     lines.push(`Bugün şimdiye kadar tüketilen: ${ctx.todayCalories} kcal (kalan: ${(plan.daily_calorie_target ?? 0) - ctx.todayCalories} kcal)`);
   } else {
     lines.push(`\nAKTİF DİYET PLANI: YOK — danışana atanmış aktif plan bulunmuyor. Genel öneri ver, "kişiselleştirilmiş plan için diyetisyeninizle iletişime geçin" diye nazikçe yönlendir.`);
