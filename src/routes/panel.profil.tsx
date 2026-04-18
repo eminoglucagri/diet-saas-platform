@@ -110,8 +110,9 @@ function Profile() {
       )}
 
       {user && (
-        <div className="mt-4">
+        <div className="mt-4 space-y-3">
           <NotificationSettings userId={user.id} />
+          <PushDiagnostics />
         </div>
       )}
 
