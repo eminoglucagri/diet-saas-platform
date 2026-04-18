@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Users, CalendarDays, FileText, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { AttentionClientsWidget } from "@/components/admin/AttentionClientsWidget";
 
 export const Route = createFileRoute("/admin/")({
   component: Dashboard,
@@ -52,23 +53,27 @@ function Dashboard() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-6">
-        <h2 className="text-lg font-semibold">Son randevular</h2>
-        {recent.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">Henüz randevu yok.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-border">
-            {recent.map((r) => (
-              <li key={r.id} className="flex items-center justify-between py-3 text-sm">
-                <div>
-                  <p className="font-medium">{r.client_name}</p>
-                  <p className="text-xs text-muted-foreground">{r.appointment_date} · {r.start_time}</p>
-                </div>
-                <span className="rounded-full bg-muted px-2 py-1 text-xs">{r.status}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <AttentionClientsWidget />
+
+        <div className="rounded-xl border border-border bg-card p-6">
+          <h2 className="text-lg font-semibold">Son randevular</h2>
+          {recent.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">Henüz randevu yok.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {recent.map((r) => (
+                <li key={r.id} className="flex items-center justify-between py-3 text-sm">
+                  <div>
+                    <p className="font-medium">{r.client_name}</p>
+                    <p className="text-xs text-muted-foreground">{r.appointment_date} · {r.start_time}</p>
+                  </div>
+                  <span className="rounded-full bg-muted px-2 py-1 text-xs">{r.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );
