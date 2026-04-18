@@ -133,18 +133,14 @@ function ClientDetail() {
               const v = p.plan_data?.validation;
               const methodName = Array.isArray(p.method) ? p.method[0]?.name : p.method?.name;
               return (
-                <li key={p.id}>
+                <li key={p.id} className="rounded-lg border border-border hover:border-brand/50">
                   <Link to={"/admin/diyet-planlari/$id" as string} params={{ id: p.id }} search={{ from: id } as any}
-                    className="flex items-center justify-between rounded-lg border border-border p-3 hover:border-brand/50 hover:bg-muted/30">
+                    className="flex items-center justify-between p-3 hover:bg-muted/30">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {p.ai_generated && <Sparkles className="h-3.5 w-3.5 text-brand" />}
                         <p className="truncate font-medium">{p.title}</p>
-                        {p.is_active ? (
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-700">Aktif</span>
-                        ) : (
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Pasif</span>
-                        )}
+                        <PlanStatusBadge status={p.status} />
                         {v && (
                           <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${v.ok ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700"}`}>
                             <ShieldCheck className="h-2.5 w-2.5" /> {v.ok ? "Tam uyum" : "Kısmi uyum"}
@@ -165,6 +161,16 @@ function ClientDetail() {
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </Link>
+                  {p.status !== "archived" && (
+                    <div className="border-t border-border bg-muted/20 px-3 py-2">
+                      <PlanStatusControl
+                        planId={p.id}
+                        currentStatus={(p.status ?? "active") as "active" | "paused" | "archived"}
+                        planTitle={p.title}
+                        onChanged={() => load()}
+                      />
+                    </div>
+                  )}
                 </li>
               );
             })}
