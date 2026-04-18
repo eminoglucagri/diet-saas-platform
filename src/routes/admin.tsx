@@ -52,6 +52,7 @@ function AdminLayout() {
   const nav_ = useNavigate();
   const loc = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useUnreadBadge();
 
   useEffect(() => {
     if (loading || !rolesLoaded) return;
