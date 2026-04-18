@@ -5,8 +5,39 @@ import {
   decideWeeklyAdaptation,
   getWeekStart,
   isoDaysBefore,
+  type AdaptationDecision,
   type DailySummaryRow,
+  type WeeklyAggregate,
 } from "@/server/adaptive.weekly.server";
+
+function buildClientSummaryMessage(opts: {
+  decision: AdaptationDecision;
+  agg: WeeklyAggregate;
+  weekStart: string;
+  weekEnd: string;
+}): string | null {
+  const { decision, agg, weekStart, weekEnd } = opts;
+  const fmt = (iso: string) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+  const range = `${fmt(weekStart)}–${fmt(weekEnd)}`;
+  const compliance = agg.compliance_pct != null ? `%${Math.round(agg.compliance_pct)}` : "—";
+  const dataDays = agg.engaged_days + agg.partial_days;
+
+  const header = `📊 Haftalık özet (${range})\n• ${agg.engaged_days} aktif gün, ${agg.partial_days} kısmi, ${agg.silent_days} sessiz\n• Ortalama uyum: ${compliance}\n• Sapma: ${agg.weekly_deviation_kcal > 0 ? "+" : ""}${agg.weekly_deviation_kcal} kcal`;
+
+  if (decision.action === "pause") {
+    return `${header}\n\n⏸️ Bu hafta hiç loglama olmadığı için planın geçici olarak duraklatıldı. Diyetisyenin yakında seninle iletişime geçecek.`;
+  }
+  if (decision.action === "skip") {
+    if (dataDays < 3) {
+      return `${header}\n\nℹ️ Yeterli veri olmadığı için bu hafta plan değişikliği yapılmadı. Daha çok loglama yaparsan adaptasyon devreye girer 💪`;
+    }
+    return `${header}\n\n✅ Hedeflerin uyum sınırlarında — günlük kalori hedefin ${decision.from_daily_target ?? "—"} kcal olarak korundu.`;
+  }
+  // adapt
+  return `${header}\n\n🔄 Hedefin güncellendi: ${decision.from_daily_target} → ${decision.new_daily_target} kcal/gün.\n${decision.reason}`;
+}
+
 
 /**
  * Cron-triggered weekly adaptation runner.
@@ -54,6 +85,27 @@ export const Route = createFileRoute("/hooks/weekly-adaptation")({
           from?: number | null;
           to?: number | null;
         }> = [];
+
+        // Resolve a sender (any dietitian/super_admin) for system summary messages
+        const { data: dietitianRoles } = await supabaseAdmin
+          .from("user_roles")
+          .select("user_id")
+          .in("role", ["dietitian", "super_admin"])
+          .limit(1);
+        const systemSenderId = dietitianRoles?.[0]?.user_id ?? null;
+
+        async function postWeeklySummaryMessage(
+          clientId: string,
+          summary: string
+        ) {
+          if (!systemSenderId) return;
+          await supabaseAdmin.from("messages").insert({
+            client_id: clientId,
+            sender_id: systemSenderId,
+            sender_role: "dietitian",
+            content: summary,
+          });
+        }
 
         for (const plan of plans ?? []) {
           try {
@@ -144,6 +196,17 @@ export const Route = createFileRoute("/hooks/weekly-adaptation")({
                   adaptation_notes: decision.reason + " | " + decision.notes,
                 })
                 .eq("id", weekly.id);
+            }
+
+            // 5. Notify the client with a friendly summary
+            const summaryMsg = buildClientSummaryMessage({
+              decision,
+              agg,
+              weekStart,
+              weekEnd,
+            });
+            if (summaryMsg) {
+              await postWeeklySummaryMessage(plan.client_id, summaryMsg);
             }
 
             results.push({

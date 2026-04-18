@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, AlertCircle, SkipForward, Loader2, RefreshCw, Sparkles, Flame, PauseCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle, SkipForward, Loader2, RefreshCw, Sparkles, Flame, PauseCircle, Camera } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { MealPhotoDialog } from "@/components/panel/MealPhotoDialog";
 import {
   materializeDailySchedule,
   logMealAction,
@@ -73,9 +75,11 @@ function BugunPage() {
   const [plan, setPlan] = useState<Plan>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [summary, setSummary] = useState<Summary>(null);
+  const [clientId, setClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState<string | null>(null);
   const [deviationOpen, setDeviationOpen] = useState<Meal | null>(null);
+  const [photoOpen, setPhotoOpen] = useState<Meal | null>(null);
   const [devKcal, setDevKcal] = useState("");
   const [devNotes, setDevNotes] = useState("");
 
@@ -92,6 +96,7 @@ function BugunPage() {
       setPlan(result.plan as Plan);
       setMeals(result.meals as Meal[]);
       setSummary(result.summary as Summary);
+      setClientId(result.clientId);
     } catch (e) {
       console.error(e);
     } finally {
@@ -119,7 +124,14 @@ function BugunPage() {
   const handleAction = async (
     meal: Meal,
     action: "followed" | "deviated" | "skipped",
-    extras: { actualKcal?: number; notes?: string } = {}
+    extras: {
+      actualKcal?: number;
+      actualProteinG?: number;
+      actualCarbsG?: number;
+      actualFatG?: number;
+      notes?: string;
+      foodLogId?: string;
+    } = {}
   ) => {
     setActingId(meal.id);
     try {
@@ -128,10 +140,13 @@ function BugunPage() {
           scheduleId: meal.id,
           action,
           actualKcal: extras.actualKcal,
+          actualProteinG: extras.actualProteinG,
+          actualCarbsG: extras.actualCarbsG,
+          actualFatG: extras.actualFatG,
           notes: extras.notes,
+          foodLogId: extras.foodLogId,
         },
       });
-      // Adapt + summary in background
       const adaptResult = await adapt({ data: {} });
       if (adaptResult.adapted && adaptResult.adapted.length > 0) {
         toast.info(`${adaptResult.adapted.length} öğünün kalan plana göre yeniden ayarlandı`);
@@ -284,10 +299,69 @@ function BugunPage() {
                 setDevKcal(String(meal.planned_kcal ?? ""));
                 setDevNotes("");
               }}
+              onPhoto={() => setPhotoOpen(meal)}
             />
           ))}
         </div>
       )}
+
+      {/* Photo / AI dialog */}
+      <MealPhotoDialog
+        open={!!photoOpen}
+        onOpenChange={(o) => !o && setPhotoOpen(null)}
+        mealLabel={photoOpen ? MEAL_LABELS[photoOpen.meal_type] ?? photoOpen.meal_type : ""}
+        plannedKcal={photoOpen?.planned_kcal ?? null}
+        onConfirm={async (data) => {
+          if (!photoOpen || !clientId) return;
+          // Insert food log first (with optional photo upload to storage)
+          let photoUrl: string | null = null;
+          if (data.photoBase64) {
+            try {
+              const bytes = Uint8Array.from(atob(data.photoBase64), (c) => c.charCodeAt(0));
+              const path = `${clientId}/${photoOpen.id}-${Date.now()}.jpg`;
+              const { error: upErr } = await supabase.storage
+                .from("food-photos")
+                .upload(path, bytes, { contentType: "image/jpeg", upsert: false });
+              if (!upErr) photoUrl = path;
+            } catch (e) {
+              console.warn("Foto yüklenemedi:", e);
+            }
+          }
+          const { data: log, error: logErr } = await supabase
+            .from("food_logs")
+            .insert({
+              client_id: clientId,
+              schedule_id: photoOpen.id,
+              meal_type: photoOpen.meal_type as "breakfast" | "lunch" | "dinner" | "morning_snack" | "afternoon_snack" | "evening_snack",
+              calories: data.actualKcal,
+              protein_g: data.actualProteinG ?? null,
+              carbs_g: data.actualCarbsG ?? null,
+              fat_g: data.actualFatG ?? null,
+              description: data.notes || null,
+              photo_url: photoUrl,
+              ai_analyzed: data.aiAnalyzed,
+              ai_confidence: data.aiConfidence ?? null,
+            })
+            .select("id")
+            .single();
+          if (logErr) {
+            toast.error("Log kaydedilemedi: " + logErr.message);
+            return;
+          }
+          const plannedK = photoOpen.planned_kcal ?? 0;
+          const tolerance = Math.max(50, plannedK * 0.1);
+          const action: "followed" | "deviated" =
+            Math.abs(data.actualKcal - plannedK) <= tolerance ? "followed" : "deviated";
+          await handleAction(photoOpen, action, {
+            actualKcal: data.actualKcal,
+            actualProteinG: data.actualProteinG,
+            actualCarbsG: data.actualCarbsG,
+            actualFatG: data.actualFatG,
+            notes: data.notes,
+            foodLogId: log?.id,
+          });
+        }}
+      />
 
       {/* Deviation dialog */}
       <Dialog open={!!deviationOpen} onOpenChange={(o) => !o && setDeviationOpen(null)}>
@@ -405,6 +479,10 @@ function MealCard({
             <Button size="sm" disabled={busy} onClick={onFollowed}>
               {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <CheckCircle2 className="mr-1 h-3 w-3" />}
               Uydum
+            </Button>
+            <Button size="sm" variant="secondary" disabled={busy} onClick={onPhoto}>
+              <Camera className="mr-1 h-3 w-3" />
+              Foto ile logla
             </Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={onDeviated}>
               <AlertCircle className="mr-1 h-3 w-3" />
