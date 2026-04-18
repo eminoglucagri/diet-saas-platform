@@ -24,6 +24,8 @@ export default defineConfig({
       ],
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
+        // Inject our push event handler into the generated SW.
+        importScripts: ["/sw-push.js"],
         navigateFallback: "/offline",
         navigateFallbackDenylist: [
           /^\/api\//,

@@ -4,6 +4,7 @@ import { User as UserIcon, LogOut, Mail, Phone, Target as TargetIcon, Activity }
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import { NotificationSettings } from "@/components/pwa/NotificationSettings";
 
 export const Route = createFileRoute("/panel/profil")({
   component: Profile,
@@ -104,6 +105,12 @@ function Profile() {
       ) : (
         <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
           Diyetisyeniniz sizi henüz sisteme eklemedi.
+        </div>
+      )}
+
+      {user && (
+        <div className="mt-4">
+          <NotificationSettings userId={user.id} />
         </div>
       )}
 

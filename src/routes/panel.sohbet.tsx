@@ -110,6 +110,27 @@ function Chat() {
     setSending(false);
     if (error) return toast.error(error.message);
     setText("");
+
+    // Push to dietitian/admin staff (non-blocking)
+    void (async () => {
+      try {
+        const { data: staff } = await supabase
+          .from("user_roles")
+          .select("user_id")
+          .in("role", ["dietitian", "super_admin"]);
+        const ids = (staff ?? []).map((s) => s.user_id).filter(Boolean);
+        if (ids.length === 0) return;
+        const { sendPush } = await import("@/lib/push");
+        await sendPush({
+          user_ids: ids,
+          type: "new_message",
+          title: "Danışandan yeni mesaj",
+          body: payload.content.length > 80 ? payload.content.slice(0, 77) + "..." : payload.content,
+          url: "/admin/sohbet",
+          tag: `chat-client-${clientId}`,
+        });
+      } catch (_) { /* ignore */ }
+    })();
   };
 
   if (!clientId) {
