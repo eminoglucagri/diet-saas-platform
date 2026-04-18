@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Plus, Trash2, Loader2, Sparkles, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, Sparkles, AlertTriangle, ClipboardList, ShieldCheck, ChevronRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -18,16 +18,18 @@ function ClientDetail() {
   const [client, setClient] = useState<any>(null);
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>([]);
   const [newMeas, setNewMeas] = useState({ weight_kg: "", body_fat_pct: "", waist_cm: "", hip_cm: "" });
   const [newNote, setNewNote] = useState("");
 
   async function load() {
-    const [c, m, n] = await Promise.all([
+    const [c, m, n, p] = await Promise.all([
       supabase.from("clients").select("*").eq("id", id).single(),
       supabase.from("measurements").select("*").eq("client_id", id).order("measured_at"),
       supabase.from("session_notes").select("*").eq("client_id", id).order("session_date", { ascending: false }),
+      supabase.from("diet_plans").select("id,title,daily_calorie_target,is_active,ai_generated,phase,created_at,plan_data,medical_review_required,method:diet_methods(name,category)").eq("client_id", id).order("created_at", { ascending: false }),
     ]);
-    setClient(c.data); setMeasurements(m.data ?? []); setNotes(n.data ?? []);
+    setClient(c.data); setMeasurements(m.data ?? []); setNotes(n.data ?? []); setPlans(p.data ?? []);
   }
   useEffect(() => { load(); }, [id]);
 
@@ -87,6 +89,67 @@ function ClientDetail() {
       </div>
 
       <MethodSuitabilityWidget clientId={id} />
+
+      <section className="rounded-xl border border-border bg-card p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><ClipboardList className="h-5 w-5 text-brand" /> Diyet Planları</h2>
+          <span className="text-xs text-muted-foreground">{plans.length} plan</span>
+        </div>
+        {plans.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            Bu danışan için henüz plan üretilmemiş.
+            <div className="mt-3">
+              <Button asChild size="sm" className="bg-brand text-brand-foreground hover:bg-brand/90">
+                <Link to={"/admin/diyet-planlari/yeni" as string} search={{ clientId: id } as any}>
+                  <Sparkles className="mr-1 h-3.5 w-3.5" /> İlk Planı Üret
+                </Link>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {plans.map((p: any) => {
+              const v = p.plan_data?.validation;
+              const methodName = Array.isArray(p.method) ? p.method[0]?.name : p.method?.name;
+              return (
+                <li key={p.id}>
+                  <Link to={"/admin/diyet-planlari/$id" as string} params={{ id: p.id }} search={{ from: id } as any}
+                    className="flex items-center justify-between rounded-lg border border-border p-3 hover:border-brand/50 hover:bg-muted/30">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {p.ai_generated && <Sparkles className="h-3.5 w-3.5 text-brand" />}
+                        <p className="truncate font-medium">{p.title}</p>
+                        {p.is_active ? (
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-700">Aktif</span>
+                        ) : (
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Pasif</span>
+                        )}
+                        {v && (
+                          <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${v.ok ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700"}`}>
+                            <ShieldCheck className="h-2.5 w-2.5" /> {v.ok ? "Tam uyum" : "Kısmi uyum"}
+                          </span>
+                        )}
+                        {p.medical_review_required && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                            <AlertTriangle className="h-2.5 w-2.5" /> Tıbbi
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {methodName ? `${methodName} · ` : ""}
+                        {p.daily_calorie_target ? `${p.daily_calorie_target} kcal · ` : ""}
+                        {p.phase ? `Faz: ${p.phase} · ` : ""}
+                        {new Date(p.created_at).toLocaleDateString("tr-TR")}
+                      </p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold">Ölçüm geçmişi</h2>
