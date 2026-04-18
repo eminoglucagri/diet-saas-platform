@@ -45,25 +45,54 @@ export async function getCurrentSubscription(): Promise<PushSubscription | null>
 }
 
 export async function subscribePush(userId: string): Promise<PushSubscription | null> {
-  if (!isPushSupported()) throw new Error("Push notifications bu cihazda desteklenmiyor.");
+  console.log("[push] subscribe start", { userId, ua: navigator.userAgent });
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    throw new Error("Bildirim izni verilmedi.");
+  if (!isPushSupported()) {
+    console.warn("[push] not supported");
+    throw new Error("Push notifications bu cihazda desteklenmiyor.");
   }
 
-  const reg = await navigator.serviceWorker.ready;
+  let permission: NotificationPermission;
+  try {
+    permission = await Notification.requestPermission();
+    console.log("[push] permission result:", permission);
+  } catch (err) {
+    console.error("[push] requestPermission threw", err);
+    throw new Error("İzin isteği başarısız: " + (err as Error).message);
+  }
+  if (permission !== "granted") {
+    throw new Error("Bildirim izni verilmedi (durum: " + permission + ").");
+  }
+
+  let reg: ServiceWorkerRegistration;
+  try {
+    reg = await navigator.serviceWorker.ready;
+    console.log("[push] sw ready, scope:", reg.scope);
+  } catch (err) {
+    console.error("[push] sw ready failed", err);
+    throw new Error("Service worker hazır değil. Sayfayı yenileyip tekrar deneyin.");
+  }
+
   let sub = await reg.pushManager.getSubscription();
+  console.log("[push] existing subscription?", !!sub);
 
   if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
-    });
+    try {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+      });
+      console.log("[push] subscribed, endpoint:", sub.endpoint.slice(0, 60));
+    } catch (err) {
+      console.error("[push] pushManager.subscribe failed", err);
+      const msg = (err as Error).message || String(err);
+      throw new Error("Push aboneliği oluşturulamadı: " + msg);
+    }
   }
 
   const p256dh = arrayBufferToBase64(sub.getKey("p256dh"));
   const auth = arrayBufferToBase64(sub.getKey("auth"));
+  console.log("[push] keys ready", { p256dhLen: p256dh.length, authLen: auth.length });
 
   const { error } = await supabase.from("push_subscriptions").upsert(
     {
@@ -76,7 +105,11 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
     },
     { onConflict: "user_id,endpoint" },
   );
-  if (error) throw error;
+  if (error) {
+    console.error("[push] supabase upsert failed", error);
+    throw new Error("Veritabanına kayıt başarısız: " + error.message);
+  }
+  console.log("[push] saved to DB OK");
 
   return sub;
 }
