@@ -29,6 +29,50 @@ function PlanDetail() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [swapping, setSwapping] = useState<string | null>(null);
+  const [swapResult, setSwapResult] = useState<{
+    di: number;
+    mi: number;
+    alternative: { name: string; items: string[]; calories?: number; rationale?: string };
+  } | null>(null);
+
+  async function swapMeal(di: number, mi: number) {
+    const key = `${di}-${mi}`;
+    setSwapping(key);
+    setSwapResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-meal-swap", {
+        body: { day_index: di, meal_index: mi, reason: "" },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.alternative) throw new Error("Alternatif üretilemedi");
+      setSwapResult({ di, mi, alternative: data.alternative });
+    } catch (e: any) {
+      toast.error(e.message ?? "Hata");
+    }
+    setSwapping(null);
+  }
+
+  async function applySwap() {
+    if (!swapResult || !plan) return;
+    const next = JSON.parse(JSON.stringify(plan.plan_data)) as PlanData;
+    const day = next.days?.[swapResult.di];
+    if (!day) return;
+    day.meals[swapResult.mi] = {
+      name: swapResult.alternative.name || day.meals[swapResult.mi].name,
+      items: swapResult.alternative.items,
+      calories: swapResult.alternative.calories,
+    };
+    const { error } = await supabase
+      .from("diet_plans")
+      .update({ plan_data: next as never })
+      .eq("id", plan.id);
+    if (error) { toast.error(error.message); return; }
+    setPlan({ ...plan, plan_data: next });
+    setSwapResult(null);
+    toast.success("Öğün güncellendi");
+  }
 
   useEffect(() => {
     (async () => {
