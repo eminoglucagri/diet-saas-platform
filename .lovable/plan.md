@@ -1,108 +1,121 @@
 
-Kullanıcı kritik bir entegrasyon sorunu bildiriyor: AI ile diyet planı oluşturulduğunda, danışan detay sayfasında bu plan görünmüyor — sanki hiç plan yokmuş gibi davranıyor ve diyetisyen tekrar plan üretmek zorunda kalıyor. Kapsamlı sistem analizi istiyor.
 
-Önce ilgili dosyaları okuyup gerçek bağlantı kopuklarını tespit edeyim.
-<lov-tool-use id="toolu_vrtx_017pfeHtgNk92m3B7YSKmm3C" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.danisanlar.$id.tsx\"}">
-</lov-tool-use>
+## Soru: Danışan sisteme işlemezse ne olur?
 
-<lov-tool-use id="toolu_vrtx_01PZureSk9ub7GdFu2BTqiMB" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.yeni.tsx\"}">
-</lov-tool-use>
+Çok kritik bir endişe. Adaptif sistem **sadece kullanıcı log'larsa** çalışır. Log girilmezse plan da uyum da metabolik kontrol de "kör" kalır. Bunu üç katmanda çözüyorum: **varsayım**, **hatırlatma**, **diyetisyen görünürlüğü**.
 
-<lov-tool-use id="toolu_vrtx_01Mw5aTHT13jUUgCeXguRogG" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.index.tsx\"}">
-</lov-tool-use>
+---
 
-<lov-tool-use id="toolu_vrtx_019LxjoRvVERiXNAuWEFCKy5" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.danisanlar.$id.tsx\"}">
-</lov-tool-use>
+## A. Engagement Status — kullanıcı ne kadar aktif?
 
-<lov-tool-use id="toolu_vrtx_0169QUQ4qELzoGeSY1hwzFvP" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.yeni.tsx\"}">
-</lov-tool-use>
+Yeni kolon `daily_compliance_summary.engagement_status`:
+- `engaged` — günün öğünlerinin ≥%50'si log'lanmış
+- `partial` — %1–49 log
+- `silent` — hiç log yok
 
-<lov-tool-use id="toolu_vrtx_01268UeATAuSEh2K3HFkruW1" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.index.tsx\"}">
-</lov-tool-use>
+`silent_days_streak` sayacı: üst üste log girmediği gün sayısı.
 
-<lov-tool-use id="toolu_vrtx_01Ftcta5CA4ctErjHhuZvqBj" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/panel.plan.index.tsx\"}">
-</lov-tool-use>
+---
 
-<lov-tool-use id="toolu_vrtx_01V3jH8sebGmGK4KB7wTxjWF" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/panel.index.tsx\"}">
-</lov-tool-use>
+## B. Varsayılan davranış (user log'lamazsa)
 
-<lov-tool-use id="toolu_vrtx_013MfPCcxDLYySkuuX2PyMuN" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/panel.plan.$id.tsx\"}">
-</lov-tool-use>
-Şimdi tüm sistemi anladım. Sorunları analiz edip kapsamlı plan sunuyorum.
-<lov-tool-use id="toolu_vrtx_017B34u4bPYmx7gXsHdW7x2H" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.$id.tsx\", \"lines\": \"1-30\"}">
-</lov-tool-use>
-<lov-plan>
+Hard-coded kurallar, adaptasyon kaosa dönmesin:
 
-## Sorunun Kökü
+| Sessizlik | Sistemin davranışı |
+|---|---|
+| Gün içinde geçen öğünler | "Plana uyduğu" varsayılır mı? **HAYIR** — `status=planned` kalır, adapte tetiklenmez |
+| 1 gün full silent | `daily_compliance_summary.engagement_status='silent'`, gün için `compliance_pct=null` (sıfır değil — hesaba katılmaz) |
+| 2+ gün silent | Haftalık özet'te o günler **null** olarak işlenir, haftalık ortalama mevcut günlerden alınır |
+| Haftada ≥4 silent gün | Haftalık adaptasyon **devre dışı** — "yetersiz veri" notu, plan değişmez |
+| 7 gün üst üste silent | Plan otomatik `paused` durumuna geçer (yeni kolon `diet_plans.status`); diyetisyen müdahale edene kadar günlük materialize durur |
 
-Diyetisyen `admin/danisanlar/$id` sayfasında "AI Plan Üret" butonuna basıyor → sihirbaza gidiyor → plan üretiyor → sihirbaz `/admin/diyet-planlari/$id` (plan detay) sayfasına yönlendiriyor. Buraya kadar her şey çalışıyor. **Ama danışan profil sayfasında o danışana ait mevcut planlar HİÇ LİSTELENMİYOR.** Diyetisyen tekrar profile döndüğünde planı göremediği için "yine plan üret" diyor → her seferinde yeni plan üretiyor.
+**Neden sıfır değil null?** Sıfır compliance, "0 yedi" anlamına gelir → metabolik açık var sanılır → plan haftalık adaptasyonda yanlış telafi yapar. Null = "veri yok, varsayım yapma".
 
-Ek olarak birkaç tutarsızlık daha var:
-1. `admin/danisanlar/$id` → planlar bölümü, ölçüm grafiği üstünde değil hiç yok.
-2. `admin/diyet-planlari/index` → plan listesinde metod adı, faz, uyum skoru, aktiflik durumu görünmüyor; tek başlık + kalori.
-3. `admin/diyet-planlari/$id` (admin plan detay) → metod rozeti, faz, uyum rozeti, "aktif/pasif yap", "sil", "öğün swap" yok; sadece günleri listeliyor. Danışan tarafındaki `panel/plan/$id` çok daha zengin.
-4. `admin/diyet-planlari/$id` plan detayında "geri" linki `/admin/diyet-planlari`'ne dönüyor — danışan profilinden geldiyse danışana dönmek pratik olmaz.
-5. `panel/plan/index` (danışan tarafı) → metod adı, aktif rozeti yok detay sayfası kadar zengin değil.
-6. Sihirbaz `nav` ile plan oluşturduktan sonra sadece admin plan detayına gidiyor; danışan sayfasından geldiyse danışana dönüş kolaylığı yok.
+---
 
-## Çözüm — Tüm sistemi birbirine bağlamak
+## C. Hatırlatma akışı (kullanıcı tarafı)
 
-### A. `admin/danisanlar/$id` (danışan profili)
-**Yeni "Diyet Planları" bölümü** ekle (ölçüm geçmişinin hemen altına):
-- O danışana ait tüm planları listele: başlık, metod adı, faz, kalori, oluşturma tarihi, **aktif/pasif rozeti**, **uyum skoru** (validation.ok), AI rozeti.
-- Her satıra tıklayınca `/admin/diyet-planlari/$id` plan detayına gitsin (`from` query ile danışan id'sini taşı).
-- Üstte 2 buton: **"AI Plan Üret"** (zaten var, sihirbaza gider, clientId preset) + **"Aktif planı görüntüle"** (varsa direkt kısayol).
-- Plan yoksa: "Bu danışan için henüz plan üretilmemiş" boş durum kartı.
+1. **In-app nudge** — `panel/bugun` her açılışta: önceki günün eksik öğünleri varsa "Dün öğle yemeğini logladın mı? [Evet/Atladım/Hatırlamıyorum]" prompt.
+2. **PWA push notification** (opsiyonel, sonraki faz) — öğün saatlerinde +30dk hatırlatma. Şimdilik in-app banner.
+3. **"Hatırlamıyorum" akışı** — log retroaktif olarak `status=unknown` işaretlenir, compliance hesabına dahil edilmez ama gün toplamından düşürülmez.
+4. **Streak koruma**: Streak sadece engaged günlerde sayılır; silent gün streak'i sıfırlamaz ama uzatmaz da ("dondurulur"). Bu, hastalık/seyahatte kullanıcı motivasyonunu kırmaz.
 
-Bu değişiklik **asıl şikayet edilen sorunu çözer** — diyetisyen profilde mevcut planları görür, gereksiz tekrar üretmez.
+---
 
-### B. `admin/diyet-planlari/index` (plan listesi)
-- Her plan kartına ekle: **metod adı + kategori rozeti**, **faz** (varsa), **aktif/pasif rozeti**, **danışan adı tıklanabilir** (danışan profiline kısayol), **uyum skoru** mini badge (validation.ok'a göre yeşil/sarı), **medical_review_required** uyarısı.
-- Filtre çubuğu: arama (başlık/danışan), aktif/pasif filtresi, metod filtresi.
-- Query'yi `*, clients(id, full_name), diet_methods(name, category)` join et.
+## D. Diyetisyen görünürlüğü ve müdahale
 
-### C. `admin/diyet-planlari/$id` (admin plan detayı) — büyük yenileme
-Bu sayfayı danışan tarafıyla **paritetik** hale getir:
-- Üstte metod rozeti (`diet_methods` join), faz, **uyum skoru rozeti** (validation.ok), **medical_review_required** uyarısı, AI badge.
-- Aksiyon butonları: **Aktif Yap / Pasif Yap** (toggle `is_active`), **Sil** (confirm), **Alışveriş Listesi PDF** (zaten var), **Plan PDF İndir** (haftalık plan tablosu), **"Danışana Geri Dön"** linki.
-- Günler/öğünler grid: her öğün için **"Bu öğünü değiştir" (AI swap)** butonu — danışan tarafıyla aynı `ai-meal-swap` akışını burada da çalıştır (diyetisyen onaylayıp uygulayabilsin).
-- "İpuçları", "Disclaimer" bölümleri.
-- Url query'sinden `from=clientId` geldiyse "Danışana dön" linki o danışana yönlendir.
+**`admin/danisanlar/$id` Uyum bölümü** — engagement panel:
+- Son 30 gün takvim ısı haritası: yeşil (engaged) / sarı (partial) / gri (silent)
+- "Cansu son 5 gündür log girmiyor" üst banner uyarısı
+- Aksiyonlar: "Hatırlatma mesajı gönder" (mevcut messages tablosu), "Planı duraklat", "Plana yeniden başlat (silent counter sıfırla)"
 
-### D. Sihirbaz (`admin/diyet-planlari/yeni`)
-- Plan oluşturulduktan sonra: clientId preset varsa **danışan profiline geri dön** ve aşağı scroll et (planlar bölümü gösterilsin) + "Plan oluşturuldu" toast'a "Plan detayını gör" aksiyon butonu ekle. Yoksa şimdiki gibi plan detayına git.
-- Yeni plan eklenince **mevcut aktif planı pasifleştir** seçeneği (checkbox, varsayılan: işaretli) — aynı anda 2 aktif plan kalmasın. Server-side: insert öncesi `update diet_plans set is_active=false where client_id=X and is_active=true`.
+**Otomatik bildirim (mevcut messages üzerinden)**:
+- 3 gün silent → diyetisyene düşük öncelik bildirim
+- 7 gün silent → yüksek öncelik + plan otomatik paused, "Cansu sistemden uzaklaştı, durum değerlendirin"
 
-### E. `admin/danisanlar/index` (danışan listesi)
-Her danışan kartına küçük bir **"Aktif plan" rozet/sayaç** (örn: "🟢 Akdeniz Diyeti" veya "Plan yok"). Tıklayınca danışan profiline gider, plan bölümünü açar.
+**`admin/uyum.tsx` dashboard**:
+- "Sessiz danışanlar" sekmesi — silent_days_streak ≥3 olanlar listesi, hızlı mesaj gönderme.
 
-### F. Danışan tarafı `panel/plan/index`
-- Her plan kartına **metod adı badge'i**, **uyum skoru** mini badge ekle (görsel paritetik).
+---
 
-### G. Danışan paneli ana sayfası `panel/index` "Aktif Planım" kartı
-- Metod adını ve faz bilgisini de göster (sadece title değil).
+## E. Adaptasyon mantığına eklenen "veri yeterliliği" guard
 
-## Etkilenen dosyalar
+Mevcut planda olan günlük & haftalık adaptasyon fonksiyonlarına önkoşul:
 
-- `src/routes/admin.danisanlar.$id.tsx` → Diyet Planları bölümü ekle
-- `src/routes/admin.danisanlar.index.tsx` → aktif plan rozeti
-- `src/routes/admin.diyet-planlari.index.tsx` → zenginleştirilmiş kartlar + filtreler
-- `src/routes/admin.diyet-planlari.$id.tsx` → tam yenileme (metod, swap, aktif toggle, sil, geri dön)
-- `src/routes/admin.diyet-planlari.yeni.tsx` → eski aktif planı pasifleştir + clientId varsa danışana yönlendir
-- `src/routes/panel.plan.index.tsx` → metod badge
-- `src/routes/panel.index.tsx` → Aktif Planım'a metod adı
+```
+Günlük adaptasyon:
+  IF logged_meals_count == 0 → return (hiçbir şey yapma)
+  IF logged_meals_count < remaining_meals_count → adapte sadece sapma >%30 ise
 
-Veritabanı değişikliği yok, mevcut şema yeterli.
+Haftalık adaptasyon:
+  IF engaged_days < 3 → "yetersiz veri, adaptasyon atlandı" notu, planı değiştirme
+  IF engaged_days 3-4 → smoothing %50 hassasiyetle (yarı dozda)
+  IF engaged_days 5-7 → tam smoothing
+```
 
-## Kapsam dışı (sonra)
-- Plan PDF (haftalık) export — şimdilik sadece alışveriş listesi PDF var, bu fazda eklenebilir ama opsiyonel
-- Çoklu plan versiyonlama / karşılaştırma
-- Plan şablonları (diyetisyen kendi şablonunu kaydedip reuse etsin)
+Bu, "1 öğün yiyip kalan 4'ü atladı, sistem akşam yemeğini 2000 kcal yaptı" gibi delilik senaryolarını engeller.
 
-## Uygulama sırası
-1. `admin/danisanlar/$id` planlar bölümü (en kritik fix)
-2. `admin/diyet-planlari/$id` admin plan detayı yenilemesi (metod, aktif toggle, swap, sil, geri dön)
-3. Sihirbazda eski aktif planı pasifleştir + clientId yönlendirme
-4. `admin/diyet-planlari/index` zengin kartlar + filtre
-5. `admin/danisanlar/index` aktif plan rozeti
-6. `panel/plan/index` ve `panel/index` küçük zenginleştirmeler
+---
+
+## F. Plan duraklatma (`diet_plans.status`)
+
+Yeni enum kolon: `active | paused | archived`
+- `active` — günlük materialize çalışır, adaptasyon devrede
+- `paused` — materialize durur, danışan paneli "Diyetisyenin seninle iletişime geçecek" mesajı gösterir, log girişi açık kalır
+- `archived` — pasif plan (mevcut `is_active=false` davranışı)
+
+Diyetisyen tek tıkla pause/resume yapar.
+
+---
+
+## G. Bilimsel argüman
+
+Klinik diyetisyenlikte **self-monitoring adherence** uyum'un birinci yordayıcısıdır (2018 Burke et al.). Sistem log yokken **"varsayımsal uyum" hesaplamamalı** — bu hem yanlış metabolik kararlar verir hem de danışana sahte motivasyon ("haftan %85 uyumlu" derken aslında hiç log girmemişse). Bizim yaklaşımımız: **"veri yoksa karar yok, sadece hatırlatma ve diyetisyen visibility"**.
+
+---
+
+## H. Uygulama sırası (ana plana entegre)
+
+Mevcut adım sırasını şöyle güncelliyorum:
+
+1. DB migration → +`engagement_status`, `silent_days_streak` kolonları, `diet_plans.status` enum, "veri yoksa null" kuralı
+2. ... (mevcut adımlar)
+3. `compute-daily-compliance` → engagement_status hesabı + null politikası
+4. `panel/bugun` → "Dün eksik kalan log" prompt + retroaktif log
+5. `adapt-remaining-meals` & `adapt-next-week` → veri yeterliliği guard'ı
+6. Diyetisyen `admin/danisanlar/$id` → engagement ısı haritası + sessiz bannner + plan duraklat
+7. Otomatik bildirim akışına: 3 gün silent → düşük, 7 gün → yüksek + auto-pause
+8. `admin/uyum.tsx` → "Sessiz danışanlar" sekmesi
+
+---
+
+## Özet karar matrisi
+
+| Senaryo | Sistem davranışı | Diyetisyen aksiyonu |
+|---|---|---|
+| 0 log/gün | Adaptasyon yok, gün null | 3 gün → bildirim |
+| 1-2 öğün log | Sapma >%30 ise adapte | İzle |
+| Tam log | Normal adaptasyon | Otomatik raporlar |
+| 7 gün silent | Plan auto-paused | Yüksek öncelik bildirim |
+| Hafta <3 engaged gün | Haftalık adaptasyon iptal | "Yetersiz veri" raporu |
+
