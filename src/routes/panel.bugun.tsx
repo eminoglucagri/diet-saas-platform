@@ -480,6 +480,10 @@ function MealCard({
               {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <CheckCircle2 className="mr-1 h-3 w-3" />}
               Uydum
             </Button>
+            <Button size="sm" variant="secondary" disabled={busy} onClick={onPhoto}>
+              <Camera className="mr-1 h-3 w-3" />
+              Foto ile logla
+            </Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={onDeviated}>
               <AlertCircle className="mr-1 h-3 w-3" />
               Farklı yedim
