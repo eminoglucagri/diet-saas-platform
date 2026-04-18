@@ -110,22 +110,51 @@ function requestPermissionRobust(timeoutMs = 30000): Promise<NotificationPermiss
  * Get an existing SW registration, or register /sw.js on the spot.
  * Self-healing: never returns null — either resolves with an active reg or throws.
  */
+async function probeSwFile(): Promise<{ ok: boolean; status: number; contentType: string }> {
+  try {
+    const res = await fetch("/sw.js", { method: "GET", cache: "no-store" });
+    const ct = res.headers.get("content-type") || "";
+    // Read a tiny bit to ensure it's actually JS, not an HTML SPA fallback
+    const text = await res.text();
+    const looksLikeJs =
+      ct.includes("javascript") ||
+      text.startsWith("//") ||
+      text.startsWith("/*") ||
+      text.includes("importScripts") ||
+      text.includes("self.") ||
+      text.includes("workbox");
+    return { ok: res.ok && looksLikeJs, status: res.status, contentType: ct };
+  } catch (e) {
+    console.error("[push] sw probe failed", e);
+    return { ok: false, status: 0, contentType: "" };
+  }
+}
+
 async function ensureServiceWorker(): Promise<ServiceWorkerRegistration> {
   // 1) Any existing registration?
   let reg = await navigator.serviceWorker.getRegistration();
   if (reg) {
     console.log("[push] existing SW reg, scope:", reg.scope);
   } else {
-    // 2) Register directly — works even if vite-plugin-pwa boot failed
+    // 2) Probe /sw.js BEFORE register — gives a clearer error if the build is old
+    const probe = await probeSwFile();
+    console.log("[push] /sw.js probe:", probe);
+    if (!probe.ok) {
+      throw new Error(
+        `Service worker dosyası bulunamadı (/sw.js, HTTP ${probe.status}). ` +
+          `Uygulamayı son sürüme güncellemen gerekiyor: ana ekrandaki uygulamayı silip ` +
+          `tarayıcıdan tekrar "Ana Ekrana Ekle" yapmayı dene.`,
+      );
+    }
+    // 3) Register directly
     console.log("[push] no SW yet — registering /sw.js directly");
     try {
       reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       console.log("[push] /sw.js registered, scope:", reg.scope);
     } catch (e) {
       console.error("[push] /sw.js register failed", e);
-      throw new Error(
-        "Service worker dosyası yüklenemedi (/sw.js). Uygulamanın güncel sürümüne yükseltilmiş olduğundan emin olun.",
-      );
+      const msg = (e as Error).message || String(e);
+      throw new Error("Service worker kaydedilemedi: " + msg);
     }
   }
 
