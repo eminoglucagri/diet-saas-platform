@@ -3,7 +3,7 @@ import { Calculator, Flame, Scale, PieChart } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { siteConfig } from "@/config/site";
 
-export const Route = createFileRoute("/hesaplayicilar")({
+export const Route = createFileRoute("/hesaplayicilar/")({
   head: () => ({
     meta: [
       { title: `Beslenme Hesaplayıcıları — ${siteConfig.name}` },
