@@ -45,7 +45,7 @@ function NewClient() {
   const [copied, setCopied] = useState(false);
   const [form, setForm] = useState({
     full_name: "", email: "", phone: "", birth_date: "", gender: "prefer_not_to_say" as const,
-    height_cm: "", goal: "", allergies: "", notes: "",
+    height_cm: "", weight_kg: "", goal: "", allergies: "", notes: "",
   });
 
   function set<K extends keyof typeof form>(k: K, v: string) { setForm((f) => ({ ...f, [k]: v })); }
