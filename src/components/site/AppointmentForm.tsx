@@ -59,7 +59,7 @@ export function AppointmentForm() {
     setErrors({});
     setBusy(true);
     try {
-      const { data: ins, error } = await supabase.from("appointments").insert({
+      const { error } = await supabase.from("appointments").insert({
         client_name: data.name,
         client_email: data.email,
         client_phone: data.phone,
@@ -69,7 +69,7 @@ export function AppointmentForm() {
         type: data.type as "online" | "in_person",
         notes: data.note || null,
         status: "pending",
-      }).select("id").single();
+      });
       if (error) throw error;
 
       await supabase.from("kvkk_consents").insert({
@@ -78,7 +78,7 @@ export function AppointmentForm() {
         email: data.email,
         granted: true,
         related_entity: "appointments",
-        related_id: ins?.id ?? null,
+        related_id: null,
         user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
       });
       setSubmitted(true);
