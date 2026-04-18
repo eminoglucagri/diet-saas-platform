@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.public-submit]
 verify_jwt = false
+
+[functions.ai-food-vision]
+verify_jwt = false
