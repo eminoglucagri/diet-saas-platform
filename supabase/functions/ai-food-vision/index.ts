@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { getClientContext } from "../_shared/client-context.ts";
 
-// Yemek fotoğrafından kalori/makro tahmini — Lovable AI Gateway (Gemini Vision).
+// Yemek fotoğrafından kalori/makro tahmini + plan-bilinçli yorum.
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
@@ -10,6 +11,15 @@ Deno.serve(async (req) => {
 
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) throw new Error("LOVABLE_API_KEY missing");
+
+    const ctx = await getClientContext(req.headers.get("Authorization"));
+    const plan = ctx?.activePlan;
+    const planLine = plan
+      ? `\nDanışanın aktif planı: ${plan.daily_calorie_target ?? "?"} kcal/gün (P${plan.protein_g ?? "?"}g/K${plan.carbs_g ?? "?"}g/Y${plan.fat_g ?? "?"}g). Bugün şimdiye kadar ${ctx?.todayCalories ?? 0} kcal tüketmiş. Notes alanında bu öğünün plana uygunluğunu (örn. "günlük hedefin %X'ini tamamlıyor, dengelisin") değerlendir.`
+      : "";
+    const allergyLine = ctx?.profile.allergies?.length
+      ? `\nDanışan alerjileri: ${ctx.profile.allergies.join(", ")}. Eğer fotoğrafta bu alerjenlerden biri varsa notes'ta UYAR.`
+      : "";
 
     const imagePart = imageBase64
       ? { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imageBase64}` } }
@@ -21,7 +31,7 @@ Deno.serve(async (req) => {
         {
           role: "system",
           content:
-            "Sen bir beslenme uzmanısın. Yemek fotoğraflarını analiz edip Türkçe porsiyon bilgisi ve makro tahmini yaparsın. SADECE geçerli JSON döner, başka hiçbir şey yazmazsın.",
+            `Sen bir beslenme uzmanısın. Yemek fotoğraflarını analiz edip Türkçe porsiyon bilgisi ve makro tahmini yaparsın. SADECE geçerli JSON döner, başka hiçbir şey yazmazsın.${planLine}${allergyLine}`,
         },
         {
           role: "user",
@@ -37,7 +47,7 @@ Deno.serve(async (req) => {
   "carbs_g": number,
   "fat_g": number,
   "confidence": number (0-1 arası, ne kadar emin olduğun),
-  "notes": "kısa beslenme yorumu (1 cümle, Türkçe)"
+  "notes": "kısa beslenme yorumu — varsa plan hedefine göre değerlendirme + alerji uyarısı (1-2 cümle, Türkçe)"
 }`,
             },
             imagePart,
@@ -65,7 +75,17 @@ Deno.serve(async (req) => {
     const raw = (fence?.[1] ?? text).trim();
     const analysis = JSON.parse(raw);
 
-    return new Response(JSON.stringify({ analysis }), {
+    // Plan ilerleme bilgisini de döndür
+    const planProgress = plan && plan.daily_calorie_target
+      ? {
+          target: plan.daily_calorie_target,
+          consumed_today: ctx?.todayCalories ?? 0,
+          this_meal: analysis.calories ?? 0,
+          remaining_after: plan.daily_calorie_target - (ctx?.todayCalories ?? 0) - (analysis.calories ?? 0),
+        }
+      : null;
+
+    return new Response(JSON.stringify({ analysis, planProgress }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

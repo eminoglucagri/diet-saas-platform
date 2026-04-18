@@ -77,6 +77,12 @@ function FoodDiary() {
     confidence?: number;
     notes?: string;
   } | null>(null);
+  const [planProgress, setPlanProgress] = useState<{
+    target: number;
+    consumed_today: number;
+    this_meal: number;
+    remaining_after: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -137,6 +143,7 @@ function FoodDiary() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setAiResult(data.analysis);
+      setPlanProgress(data.planProgress ?? null);
       toast.success("AI analizi hazır — kaydetmeden değerleri düzenleyebilirsin.");
     } catch (e) {
       toast.error((e as Error).message);
@@ -185,6 +192,7 @@ function FoodDiary() {
       setPhotoFile(null);
       setPhotoPreview(null);
       setAiResult(null);
+      setPlanProgress(null);
       if (fileRef.current) fileRef.current.value = "";
       await loadLogs(clientId);
     } catch (e) {
@@ -310,6 +318,30 @@ function FoodDiary() {
               {typeof aiResult.confidence === "number" && (
                 <p className="mt-1 text-[10px] text-muted-foreground">Güven: %{Math.round(aiResult.confidence * 100)}</p>
               )}
+            </div>
+          )}
+
+          {planProgress && (
+            <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="font-semibold">Plan ilerlemesi</span>
+                <span className="text-muted-foreground">
+                  {planProgress.consumed_today + planProgress.this_meal} / {planProgress.target} kcal
+                </span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-background">
+                <div
+                  className="h-full bg-brand transition-all"
+                  style={{
+                    width: `${Math.min(100, ((planProgress.consumed_today + planProgress.this_meal) / planProgress.target) * 100)}%`,
+                  }}
+                />
+              </div>
+              <p className={`mt-1.5 ${planProgress.remaining_after < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                {planProgress.remaining_after >= 0
+                  ? `Bu öğünden sonra ${planProgress.remaining_after} kcal hedefe yer kalır.`
+                  : `Bu öğün hedefi ${Math.abs(planProgress.remaining_after)} kcal aşar.`}
+              </p>
             </div>
           )}
 

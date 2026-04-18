@@ -1,30 +1,40 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { callLovableAI, extractJSON } from "../_shared/ai.ts";
+import { getClientContext } from "../_shared/client-context.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { client, count = 5 } = await req.json();
-    if (!client) throw new Error("Danışan bilgisi gerekli");
+    const { client: clientFromBody, count = 5 } = await req.json().catch(() => ({}));
 
-    const prefs = (client.dietary_preferences ?? []).join(", ") || "yok";
-    const allergies = (client.allergies ?? []).join(", ") || "yok";
-    const goal = client.goal ?? "genel sağlık";
+    // Önce JWT'den danışan bağlamı çek; yoksa body'den geleni kullan (admin tarafı çağrısı).
+    const ctx = await getClientContext(req.headers.get("Authorization"));
+    const c = ctx?.profile ?? clientFromBody;
+    if (!c) throw new Error("Danışan bilgisi gerekli");
 
-    const system = `Sen Türk mutfağına hakim bir diyetisyen-şefsin. Kişiye özel, sağlıklı, kolay yapılan tarifler önerirsin. SADECE geçerli JSON döner.`;
+    const prefs = (c.dietary_preferences ?? []).join(", ") || "yok";
+    const allergies = (c.allergies ?? []).join(", ") || "yok";
+    const goal = c.goal ?? "genel sağlık";
+    const plan = ctx?.activePlan;
+
+    const planLine = plan
+      ? `\nAKTİF PLAN: ${plan.daily_calorie_target ?? "?"} kcal/gün, P${plan.protein_g ?? "?"}g/K${plan.carbs_g ?? "?"}g/Y${plan.fat_g ?? "?"}g. Önerilen tariflerin makro dağılımı bu plana uyumlu olsun (örn. yüksek protein hedefliyorsa protein ağırlıklı).`
+      : "";
+
+    const system = `Sen Türk mutfağına hakim bir diyetisyen-şefsin. Kişiye özel, sağlıklı, kolay yapılan tarifler önerirsin. Alerjilere KESİNLİKLE uy. SADECE geçerli JSON döner.`;
     const user = `Aşağıdaki danışana özel ${count} tarif öner.
 
 Hedef: ${goal}
 Beslenme tercihleri: ${prefs}
-Alerjiler/kaçınılacaklar: ${allergies}
+Alerjiler/kaçınılacaklar: ${allergies}${planLine}
 
 JSON şeması:
 {
   "recipes": [
     {
       "name": "string",
-      "description": "string (1 cümle, neden bu danışana uygun)",
+      "description": "string (1 cümle, neden bu danışana uygun — plan/hedef referansıyla)",
       "category": "kahvaltı|öğle|akşam|atıştırmalık",
       "servings": number,
       "prep_time_min": number,

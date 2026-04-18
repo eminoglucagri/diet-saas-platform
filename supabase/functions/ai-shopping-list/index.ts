@@ -1,12 +1,20 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { callLovableAI, extractJSON } from "../_shared/ai.ts";
+import { getClientContext } from "../_shared/client-context.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { plan_data } = await req.json();
-    if (!plan_data) throw new Error("Plan verisi gerekli");
+    const { plan_data: bodyPlanData } = await req.json().catch(() => ({}));
+
+    // Plan: önce body'den (admin tarafı), yoksa danışanın aktif planından
+    let plan_data = bodyPlanData;
+    if (!plan_data) {
+      const ctx = await getClientContext(req.headers.get("Authorization"));
+      plan_data = ctx?.activePlan?.plan_data;
+    }
+    if (!plan_data) throw new Error("Plan verisi gerekli — aktif diyet planınız yok gibi görünüyor.");
 
     const system = `Sen bir Türk diyetisyen asistanısın. Haftalık diyet planından, market alışveriş listesi çıkarırsın. Türkçe kategorilere ayır, miktarları topla. SADECE JSON döner.`;
     const user = `Aşağıdaki haftalık diyet planını analiz et ve birleştirilmiş alışveriş listesi üret. Aynı malzemenin miktarlarını topla.

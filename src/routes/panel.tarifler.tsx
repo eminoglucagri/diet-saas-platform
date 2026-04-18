@@ -43,13 +43,15 @@ function RecipesPage() {
     if (!client) { toast.error("Danışan profili bulunamadı"); return; }
     setLoading(true);
     try {
+      // Edge function artık JWT'den danışan + aktif plan bağlamını otomatik çekiyor.
+      // Body'deki `client` sadece fallback olarak kalıyor.
       const { data, error } = await supabase.functions.invoke("ai-recipe-suggest", {
         body: { client, count: 5 },
       });
       if (error) throw error;
       if (!data?.recipes) throw new Error("Tarif üretilemedi");
       setRecipes(data.recipes);
-      toast.success("5 tarif önerisi hazır");
+      toast.success("Planına uygun 5 tarif hazır");
     } catch (e: any) {
       toast.error(e.message ?? "Hata");
     }
