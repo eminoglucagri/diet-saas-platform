@@ -99,11 +99,15 @@ function ClientDetail() {
         </Button>
       </div>
 
+      <SilentClientBanner silentStreak={silentStreak} phone={client.phone} />
+
       <div className="grid gap-4 md:grid-cols-3">
         <Info label="Hedef" value={client.goal ?? "—"} />
         <Info label="Boy" value={client.height_cm ? `${client.height_cm} cm` : "—"} />
         <Info label="Doğum" value={client.birth_date ?? "—"} />
       </div>
+
+      <EngagementHeatmap clientId={id} />
 
       <MethodSuitabilityWidget clientId={id} />
 
