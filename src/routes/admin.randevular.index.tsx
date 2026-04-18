@@ -22,16 +22,17 @@ function AppointmentsPage() {
 
   async function setStatus(id: string, status: "pending" | "confirmed" | "completed" | "cancelled") {
     const appt = items.find((i) => i.id === id);
-    const update: Record<string, unknown> = { status };
-
-    // Auto-generate Jitsi Meet link when confirming an online appointment without one
+    let meeting_link: string | undefined;
     if (status === "confirmed" && appt?.type === "online" && !appt?.meeting_link) {
-      update.meeting_link = generateJitsiMeetLink();
+      meeting_link = generateJitsiMeetLink();
     }
 
-    const { error } = await supabase.from("appointments").update(update).eq("id", id);
+    const { error } = await supabase
+      .from("appointments")
+      .update(meeting_link ? { status, meeting_link } : { status })
+      .eq("id", id);
     if (error) { toast.error(error.message); return; }
-    toast.success(status === "confirmed" && update.meeting_link ? "Onaylandı, Jitsi linki oluşturuldu" : "Güncellendi");
+    toast.success(meeting_link ? "Onaylandı, Jitsi linki oluşturuldu" : "Güncellendi");
     load();
   }
 
