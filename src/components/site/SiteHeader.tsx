@@ -9,9 +9,11 @@ const nav = [
   { to: "/", label: "Anasayfa" },
   { to: "/hakkimda", label: "Hakkımda" },
   { to: "/hizmetler", label: "Hizmetler" },
+  { to: "/tarifler", label: "Tarifler" },
   { to: "/basari-hikayeleri", label: "Başarı Hikayeleri" },
   { to: "/hesaplayicilar", label: "Hesaplayıcılar" },
   { to: "/blog", label: "Blog" },
+  { to: "/sss", label: "SSS" },
   { to: "/iletisim", label: "İletişim" },
 ] as const;
 

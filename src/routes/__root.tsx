@@ -32,6 +32,26 @@ function NotFoundComponent() {
   );
 }
 
+const localBusinessJsonLd = {
+  "@context": "https://schema.org",
+  "@type": ["LocalBusiness", "MedicalBusiness", "HealthAndBeautyBusiness"],
+  name: siteConfig.name,
+  description: siteConfig.description,
+  telephone: siteConfig.phone,
+  email: siteConfig.email,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: siteConfig.address,
+    addressLocality: "Kadıköy",
+    addressRegion: "İstanbul",
+    addressCountry: "TR",
+  },
+  openingHours: "Mo-Sa 09:00-19:00",
+  priceRange: "$$",
+  areaServed: { "@type": "City", name: "İstanbul" },
+  sameAs: [siteConfig.social.instagram, siteConfig.social.linkedin, siteConfig.social.youtube].filter(Boolean),
+};
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -53,6 +73,9 @@ export const Route = createRootRoute({
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&display=swap",
       },
+    ],
+    scripts: [
+      { type: "application/ld+json", children: JSON.stringify(localBusinessJsonLd) },
     ],
   }),
   shellComponent: RootShell,
