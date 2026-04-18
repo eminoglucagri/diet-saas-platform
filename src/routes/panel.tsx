@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { OfflineBadge } from "@/components/pwa/OfflineBadge";
+import { NotificationPermissionPrompt } from "@/components/pwa/NotificationPermissionPrompt";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useUnreadBadge } from "@/hooks/use-unread-badge";
 
