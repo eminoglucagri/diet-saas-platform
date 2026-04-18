@@ -1,24 +1,55 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarDays, Check, X, Video, Copy } from "lucide-react";
+import { CalendarDays, Check, X, Video, Copy, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { generateJitsiMeetLink } from "@/lib/jitsi";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/admin/randevular/")({
   component: AppointmentsPage,
 });
 
 function AppointmentsPage() {
+  const { user } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [filter, setFilter] = useState<string>("all");
+  const [noteFor, setNoteFor] = useState<any | null>(null);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   async function load() {
     const { data } = await supabase.from("appointments").select("*").order("appointment_date").order("start_time");
     setItems(data ?? []);
   }
   useEffect(() => { load(); }, []);
+
+  async function notifyClient(appt: any, link: string | null) {
+    if (!appt.client_id || !user) return;
+    const time = appt.start_time.slice(0, 5);
+    const date = new Date(appt.appointment_date).toLocaleDateString("tr-TR");
+    const linkPart = appt.type === "online" && link ? `\n\nGörüşme linki: ${link}` : "";
+    const content = `✅ Randevunuz onaylandı: ${date} · ${time} (${appt.type === "online" ? "Online" : "Yüz yüze"}).${linkPart}`;
+    await supabase.from("messages").insert({
+      client_id: appt.client_id,
+      sender_id: user.id,
+      sender_role: "dietitian",
+      content,
+      attachment_type: "system_confirmation",
+      attachment_url: `appointment-confirmed:${appt.id}`,
+    });
+  }
 
   async function setStatus(id: string, status: "pending" | "confirmed" | "completed" | "cancelled") {
     const appt = items.find((i) => i.id === id);
@@ -32,7 +63,19 @@ function AppointmentsPage() {
       .update(meeting_link ? { status, meeting_link } : { status })
       .eq("id", id);
     if (error) { toast.error(error.message); return; }
-    toast.success(meeting_link ? "Onaylandı, Jitsi linki oluşturuldu" : "Güncellendi");
+
+    if (status === "confirmed" && appt?.client_id) {
+      await notifyClient(appt, meeting_link ?? appt.meeting_link ?? null);
+      toast.success(meeting_link ? "Onaylandı, link oluşturuldu, danışana mesaj gitti" : "Onaylandı, danışana mesaj gitti");
+    } else if (status === "completed" && appt?.client_id) {
+      // Open session note dialog
+      setNoteFor(appt);
+      setNoteTitle(`Seans notu — ${new Date(appt.appointment_date).toLocaleDateString("tr-TR")}`);
+      setNoteContent("");
+      toast.success("Tamamlandı olarak işaretlendi");
+    } else {
+      toast.success("Güncellendi");
+    }
     load();
   }
 
@@ -47,6 +90,25 @@ function AppointmentsPage() {
   async function copyLink(link: string) {
     await navigator.clipboard.writeText(link);
     toast.success("Görüşme linki kopyalandı");
+  }
+
+  async function saveNote() {
+    if (!noteFor || !noteContent.trim()) {
+      toast.error("Not içeriği boş olamaz");
+      return;
+    }
+    setSavingNote(true);
+    const { error } = await supabase.from("session_notes").insert({
+      client_id: noteFor.client_id,
+      title: noteTitle || null,
+      content: noteContent.trim(),
+      session_date: noteFor.appointment_date,
+      is_private: true,
+    });
+    setSavingNote(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Seans notu kaydedildi");
+    setNoteFor(null);
   }
 
   const filtered = filter === "all" ? items : items.filter((i) => i.status === filter);
@@ -109,9 +171,25 @@ function AppointmentsPage() {
                     <Button size="sm" variant="outline" onClick={() => setStatus(a.id, "cancelled")}><X className="h-4 w-4" /></Button>
                   </>
                 )}
-                {a.status === "confirmed" && a.type === "online" && (
-                  <Button size="sm" variant="outline" onClick={() => regenerateLink(a.id)} title="Yeni link üret">
-                    <Video className="mr-1 h-3.5 w-3.5" /> Yeni link
+                {a.status === "confirmed" && (
+                  <>
+                    {a.type === "online" && (
+                      <Button size="sm" variant="outline" onClick={() => regenerateLink(a.id)} title="Yeni link üret">
+                        <Video className="mr-1 h-3.5 w-3.5" /> Yeni link
+                      </Button>
+                    )}
+                    <Button size="sm" onClick={() => setStatus(a.id, "completed")} title="Tamamlandı + seans notu">
+                      <Check className="mr-1 h-3.5 w-3.5" /> Tamamlandı
+                    </Button>
+                  </>
+                )}
+                {a.status === "completed" && a.client_id && (
+                  <Button size="sm" variant="outline" onClick={() => {
+                    setNoteFor(a);
+                    setNoteTitle(`Seans notu — ${new Date(a.appointment_date).toLocaleDateString("tr-TR")}`);
+                    setNoteContent("");
+                  }}>
+                    <FileText className="mr-1 h-3.5 w-3.5" /> Not ekle
                   </Button>
                 )}
               </div>
@@ -120,6 +198,36 @@ function AppointmentsPage() {
           {filtered.length === 0 && <li className="p-12 text-center text-sm text-muted-foreground">Randevu yok.</li>}
         </ul>
       </div>
+
+      <Dialog open={!!noteFor} onOpenChange={(o) => !o && setNoteFor(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Seans notu yaz</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {noteFor?.client_name} · {noteFor && new Date(noteFor.appointment_date).toLocaleDateString("tr-TR")}
+            </p>
+            <div>
+              <label className="text-xs font-medium">Başlık (opsiyonel)</label>
+              <Input value={noteTitle} onChange={(e) => setNoteTitle(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-medium">Not içeriği</label>
+              <Textarea
+                rows={6}
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                placeholder="Seansta ele alınanlar, gözlemler, bir sonraki adımlar..."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNoteFor(null)}>İptal</Button>
+            <Button onClick={saveNote} disabled={savingNote}>{savingNote ? "Kaydediliyor..." : "Kaydet"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

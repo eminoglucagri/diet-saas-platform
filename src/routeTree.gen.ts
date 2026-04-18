@@ -40,6 +40,7 @@ import { Route as PanelBugunRouteImport } from './routes/panel.bugun'
 import { Route as PanelAsistanRouteImport } from './routes/panel.asistan'
 import { Route as KategoriSlugRouteImport } from './routes/kategori.$slug'
 import { Route as HooksWeeklyAdaptationRouteImport } from './routes/hooks/weekly-adaptation'
+import { Route as HooksAppointmentRemindersRouteImport } from './routes/hooks/appointment-reminders'
 import { Route as HesaplayicilarMakroRouteImport } from './routes/hesaplayicilar.makro'
 import { Route as HesaplayicilarKaloriRouteImport } from './routes/hesaplayicilar.kalori'
 import { Route as HesaplayicilarIdealKiloRouteImport } from './routes/hesaplayicilar.ideal-kilo'
@@ -222,6 +223,12 @@ const HooksWeeklyAdaptationRoute = HooksWeeklyAdaptationRouteImport.update({
   path: '/hooks/weekly-adaptation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HooksAppointmentRemindersRoute =
+  HooksAppointmentRemindersRouteImport.update({
+    id: '/hooks/appointment-reminders',
+    path: '/hooks/appointment-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const HesaplayicilarMakroRoute = HesaplayicilarMakroRouteImport.update({
   id: '/hesaplayicilar/makro',
   path: '/hesaplayicilar/makro',
@@ -378,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/hooks/appointment-reminders': typeof HooksAppointmentRemindersRoute
   '/hooks/weekly-adaptation': typeof HooksWeeklyAdaptationRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
@@ -435,6 +443,7 @@ export interface FileRoutesByTo {
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/hooks/appointment-reminders': typeof HooksAppointmentRemindersRoute
   '/hooks/weekly-adaptation': typeof HooksWeeklyAdaptationRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
@@ -495,6 +504,7 @@ export interface FileRoutesById {
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/hooks/appointment-reminders': typeof HooksAppointmentRemindersRoute
   '/hooks/weekly-adaptation': typeof HooksWeeklyAdaptationRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
@@ -556,6 +566,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/hooks/appointment-reminders'
     | '/hooks/weekly-adaptation'
     | '/kategori/$slug'
     | '/panel/asistan'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/hooks/appointment-reminders'
     | '/hooks/weekly-adaptation'
     | '/kategori/$slug'
     | '/panel/asistan'
@@ -672,6 +684,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/hooks/appointment-reminders'
     | '/hooks/weekly-adaptation'
     | '/kategori/$slug'
     | '/panel/asistan'
@@ -730,6 +743,7 @@ export interface RootRouteChildren {
   HesaplayicilarIdealKiloRoute: typeof HesaplayicilarIdealKiloRoute
   HesaplayicilarKaloriRoute: typeof HesaplayicilarKaloriRoute
   HesaplayicilarMakroRoute: typeof HesaplayicilarMakroRoute
+  HooksAppointmentRemindersRoute: typeof HooksAppointmentRemindersRoute
   HooksWeeklyAdaptationRoute: typeof HooksWeeklyAdaptationRoute
   KategoriSlugRoute: typeof KategoriSlugRoute
   HesaplayicilarIndexRoute: typeof HesaplayicilarIndexRoute
@@ -953,6 +967,13 @@ declare module '@tanstack/react-router' {
       path: '/hooks/weekly-adaptation'
       fullPath: '/hooks/weekly-adaptation'
       preLoaderRoute: typeof HooksWeeklyAdaptationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hooks/appointment-reminders': {
+      id: '/hooks/appointment-reminders'
+      path: '/hooks/appointment-reminders'
+      fullPath: '/hooks/appointment-reminders'
+      preLoaderRoute: typeof HooksAppointmentRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hesaplayicilar/makro': {
@@ -1260,6 +1281,7 @@ const rootRouteChildren: RootRouteChildren = {
   HesaplayicilarIdealKiloRoute: HesaplayicilarIdealKiloRoute,
   HesaplayicilarKaloriRoute: HesaplayicilarKaloriRoute,
   HesaplayicilarMakroRoute: HesaplayicilarMakroRoute,
+  HooksAppointmentRemindersRoute: HooksAppointmentRemindersRoute,
   HooksWeeklyAdaptationRoute: HooksWeeklyAdaptationRoute,
   KategoriSlugRoute: KategoriSlugRoute,
   HesaplayicilarIndexRoute: HesaplayicilarIndexRoute,
