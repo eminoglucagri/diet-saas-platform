@@ -105,9 +105,80 @@ Danışan:
 }
 7 gün üret. Türk mutfağı (mercimek çorbası, bulgur pilavı, zeytinyağlılar, yoğurt vb.) yoğun olsun ama metot kurallarını ASLA çiğneme.`;
 
-    const text = await callLovableAI({ system, user, json: true });
-    const plan = extractJSON(text);
-    return new Response(JSON.stringify({ plan, method: method ? { code: method.code, name: method.name } : null }), {
+    // Validation + retry loop
+    const forbidden: string[] = [
+      ...(restr?.avoid ?? []),
+      ...(phase === "Eliminasyon (2-6 hafta)" ? (restr?.avoid_phase1 ?? []) : []),
+    ].map((s) => s.toLowerCase().trim()).filter(Boolean);
+
+    function validate(plan: any): { ok: boolean; issues: string[] } {
+      const issues: string[] = [];
+      if (!plan?.days || !Array.isArray(plan.days)) {
+        issues.push("Plan günleri eksik");
+        return { ok: false, issues };
+      }
+
+      // Forbidden food check
+      const hits: string[] = [];
+      for (const day of plan.days) {
+        for (const meal of day.meals ?? []) {
+          for (const item of meal.items ?? []) {
+            const itemLower = String(item).toLowerCase();
+            for (const f of forbidden) {
+              if (itemLower.includes(f)) hits.push(`${day.day} > ${meal.name}: "${item}" (yasak: ${f})`);
+            }
+          }
+        }
+      }
+      if (hits.length > 0) issues.push(`Yasak yiyecek tespit edildi (${hits.length}): ${hits.slice(0, 3).join("; ")}`);
+
+      // Macro check (±10% tolerance on grams derived from kcal)
+      if (macros && daily_calories && plan.protein_g && plan.carbs_g && plan.fat_g) {
+        const targetProteinG = (daily_calories * (macros.protein_pct ?? 0) / 100) / 4;
+        const targetCarbsG = (daily_calories * (macros.carbs_pct ?? 0) / 100) / 4;
+        const targetFatG = (daily_calories * (macros.fat_pct ?? 0) / 100) / 9;
+        const tol = 0.20; // ±20% tolerance
+        const checks = [
+          { name: "protein", actual: plan.protein_g, target: targetProteinG },
+          { name: "karb", actual: plan.carbs_g, target: targetCarbsG },
+          { name: "yağ", actual: plan.fat_g, target: targetFatG },
+        ];
+        for (const c of checks) {
+          if (c.target > 0 && Math.abs(c.actual - c.target) / c.target > tol) {
+            issues.push(`${c.name} hedef sapması: ${c.actual}g (hedef ~${Math.round(c.target)}g)`);
+          }
+        }
+      }
+
+      return { ok: issues.length === 0, issues };
+    }
+
+    const maxAttempts = 3;
+    let plan: any = null;
+    let lastIssues: string[] = [];
+    let attempts = 0;
+
+    for (let i = 0; i < maxAttempts; i++) {
+      attempts++;
+      const userPrompt = i === 0
+        ? user
+        : `${user}\n\nÖNCEKİ DENEMENDE ŞU SORUNLAR VARDI, BUNLARI DÜZELT:\n- ${lastIssues.join("\n- ")}\n\nYasak yiyecekleri planda ASLA kullanma. Makro hedeflerine ±%20 tolerans içinde uy.`;
+      const text = await callLovableAI({ system, user: userPrompt, json: true });
+      plan = extractJSON(text);
+      const v = validate(plan);
+      if (v.ok) {
+        lastIssues = [];
+        break;
+      }
+      lastIssues = v.issues;
+      console.log(`[ai-diet-plan] attempt ${attempts} failed:`, v.issues);
+    }
+
+    return new Response(JSON.stringify({
+      plan,
+      method: method ? { code: method.code, name: method.name } : null,
+      validation: { attempts, ok: lastIssues.length === 0, issues: lastIssues },
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
