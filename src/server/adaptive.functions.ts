@@ -8,6 +8,13 @@ import {
   type PlanData,
   type ScheduleMeal,
 } from "./adaptive.server";
+import {
+  aggregateWeek,
+  decideWeeklyAdaptation,
+  getWeekStart,
+  isoDaysBefore,
+  type DailySummaryRow,
+} from "./adaptive.weekly.server";
 
 type Ctx = { supabase: ReturnType<typeof getSupabaseStub>; userId: string };
 function getSupabaseStub() {
@@ -394,4 +401,163 @@ export const getTodaySchedule = createServerFn({ method: "POST" })
       .maybeSingle();
 
     return { clientId, date: dateIso, plan, meals: meals ?? [], summary };
+  });
+
+// ============================================
+// 6. Compute weekly compliance (last 7 days ending yesterday)
+// ============================================
+export const computeWeeklyComplianceFn = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator((input: { clientId?: string; weekStart?: string }) => input ?? {})
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const clientId = await resolveClientId(supabase, userId, data.clientId);
+
+    const today = new Date();
+    const thisWeekStart = getWeekStart(today);
+    const weekStart = data.weekStart ?? isoDaysBefore(thisWeekStart, 7);
+    const weekEnd = isoDaysBefore(weekStart, -6);
+
+    const { data: rows } = await supabase
+      .from("daily_compliance_summary")
+      .select(
+        "summary_date, engagement_status, compliance_pct, total_planned_kcal, total_actual_kcal, deviation_kcal, plan_id"
+      )
+      .eq("client_id", clientId)
+      .gte("summary_date", weekStart)
+      .lte("summary_date", weekEnd)
+      .order("summary_date", { ascending: true });
+
+    const agg = aggregateWeek({
+      weekStart,
+      rows: (rows ?? []) as DailySummaryRow[],
+    });
+
+    const planId =
+      (rows?.find((r) => (r as { plan_id?: string | null }).plan_id) as
+        | { plan_id?: string | null }
+        | undefined)?.plan_id ?? null;
+
+    const { error } = await supabase.from("weekly_compliance_summary").upsert(
+      {
+        client_id: clientId,
+        plan_id: planId,
+        week_start: weekStart,
+        engaged_days: agg.engaged_days,
+        partial_days: agg.partial_days,
+        silent_days: agg.silent_days,
+        total_planned_kcal: agg.total_planned_kcal,
+        total_actual_kcal: agg.total_actual_kcal,
+        weekly_deviation_kcal: agg.weekly_deviation_kcal,
+        compliance_pct: agg.compliance_pct,
+      },
+      { onConflict: "client_id,week_start" }
+    );
+    if (error) throw new Error(`Haftalık özet kaydı: ${error.message}`);
+
+    return { ok: true, weekStart, weekEnd, agg };
+  });
+
+// ============================================
+// 7. Adapt next week based on weekly compliance
+// ============================================
+export const adaptNextWeekFn = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator((input: { clientId?: string; weekStart?: string }) => input ?? {})
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const clientId = await resolveClientId(supabase, userId, data.clientId);
+
+    const today = new Date();
+    const thisWeekStart = getWeekStart(today);
+    const weekStart = data.weekStart ?? isoDaysBefore(thisWeekStart, 7);
+
+    const { data: weekly } = await supabase
+      .from("weekly_compliance_summary")
+      .select("*")
+      .eq("client_id", clientId)
+      .eq("week_start", weekStart)
+      .maybeSingle();
+
+    if (!weekly) {
+      return { skipped: true, reason: "Haftalık özet henüz hesaplanmamış" };
+    }
+
+    const { data: plan } = await supabase
+      .from("diet_plans")
+      .select("id, daily_calorie_target, weekly_adaptive_enabled, status")
+      .eq("client_id", clientId)
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!plan) return { skipped: true, reason: "Aktif plan yok" };
+
+    const planned = Number(weekly.total_planned_kcal) || 0;
+    const deviation = Number(weekly.weekly_deviation_kcal) || 0;
+    const avgDevPct = planned > 0 ? Math.round((deviation / planned) * 1000) / 10 : null;
+
+    const decision = decideWeeklyAdaptation({
+      agg: {
+        week_start: weekStart,
+        engaged_days: weekly.engaged_days,
+        partial_days: weekly.partial_days,
+        silent_days: weekly.silent_days,
+        total_planned_kcal: planned,
+        total_actual_kcal: Number(weekly.total_actual_kcal) || 0,
+        weekly_deviation_kcal: deviation,
+        compliance_pct: weekly.compliance_pct,
+        avg_daily_deviation_pct: avgDevPct,
+      },
+      currentDailyTarget: plan.daily_calorie_target ?? null,
+      weeklyAdaptiveEnabled: plan.weekly_adaptive_enabled,
+    });
+
+    if (decision.action === "pause") {
+      await supabase.from("diet_plans").update({ status: "paused" }).eq("id", plan.id);
+      await supabase
+        .from("weekly_compliance_summary")
+        .update({
+          adapted_for_next_week: false,
+          adaptation_notes: decision.reason + " | " + decision.notes,
+        })
+        .eq("id", weekly.id);
+      return { action: "pause", planId: plan.id, reason: decision.reason };
+    }
+
+    if (decision.action === "skip") {
+      await supabase
+        .from("weekly_compliance_summary")
+        .update({
+          adapted_for_next_week: false,
+          adaptation_notes: decision.reason + " | " + decision.notes,
+        })
+        .eq("id", weekly.id);
+      return { action: "skip", reason: decision.reason };
+    }
+
+    if (decision.new_daily_target && decision.new_daily_target > 0) {
+      await supabase
+        .from("diet_plans")
+        .update({ daily_calorie_target: decision.new_daily_target })
+        .eq("id", plan.id);
+    }
+
+    await supabase
+      .from("weekly_compliance_summary")
+      .update({
+        adapted_for_next_week: true,
+        adaptation_notes: decision.reason + " | " + decision.notes,
+      })
+      .eq("id", weekly.id);
+
+    return {
+      action: "adapt",
+      planId: plan.id,
+      from: decision.from_daily_target,
+      to: decision.new_daily_target,
+      scale: decision.scale,
+      reason: decision.reason,
+    };
   });

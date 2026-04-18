@@ -39,6 +39,7 @@ import { Route as PanelGunlukRouteImport } from './routes/panel.gunluk'
 import { Route as PanelBugunRouteImport } from './routes/panel.bugun'
 import { Route as PanelAsistanRouteImport } from './routes/panel.asistan'
 import { Route as KategoriSlugRouteImport } from './routes/kategori.$slug'
+import { Route as HooksWeeklyAdaptationRouteImport } from './routes/hooks/weekly-adaptation'
 import { Route as HesaplayicilarMakroRouteImport } from './routes/hesaplayicilar.makro'
 import { Route as HesaplayicilarKaloriRouteImport } from './routes/hesaplayicilar.kalori'
 import { Route as HesaplayicilarIdealKiloRouteImport } from './routes/hesaplayicilar.ideal-kilo'
@@ -216,6 +217,11 @@ const KategoriSlugRoute = KategoriSlugRouteImport.update({
   path: '/kategori/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HooksWeeklyAdaptationRoute = HooksWeeklyAdaptationRouteImport.update({
+  id: '/hooks/weekly-adaptation',
+  path: '/hooks/weekly-adaptation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HesaplayicilarMakroRoute = HesaplayicilarMakroRouteImport.update({
   id: '/hesaplayicilar/makro',
   path: '/hesaplayicilar/makro',
@@ -372,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/hooks/weekly-adaptation': typeof HooksWeeklyAdaptationRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
   '/panel/bugun': typeof PanelBugunRoute
@@ -428,6 +435,7 @@ export interface FileRoutesByTo {
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/hooks/weekly-adaptation': typeof HooksWeeklyAdaptationRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
   '/panel/bugun': typeof PanelBugunRoute
@@ -487,6 +495,7 @@ export interface FileRoutesById {
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/hooks/weekly-adaptation': typeof HooksWeeklyAdaptationRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
   '/panel/bugun': typeof PanelBugunRoute
@@ -547,6 +556,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/hooks/weekly-adaptation'
     | '/kategori/$slug'
     | '/panel/asistan'
     | '/panel/bugun'
@@ -603,6 +613,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/hooks/weekly-adaptation'
     | '/kategori/$slug'
     | '/panel/asistan'
     | '/panel/bugun'
@@ -661,6 +672,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/hooks/weekly-adaptation'
     | '/kategori/$slug'
     | '/panel/asistan'
     | '/panel/bugun'
@@ -718,6 +730,7 @@ export interface RootRouteChildren {
   HesaplayicilarIdealKiloRoute: typeof HesaplayicilarIdealKiloRoute
   HesaplayicilarKaloriRoute: typeof HesaplayicilarKaloriRoute
   HesaplayicilarMakroRoute: typeof HesaplayicilarMakroRoute
+  HooksWeeklyAdaptationRoute: typeof HooksWeeklyAdaptationRoute
   KategoriSlugRoute: typeof KategoriSlugRoute
   HesaplayicilarIndexRoute: typeof HesaplayicilarIndexRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
@@ -933,6 +946,13 @@ declare module '@tanstack/react-router' {
       path: '/kategori/$slug'
       fullPath: '/kategori/$slug'
       preLoaderRoute: typeof KategoriSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hooks/weekly-adaptation': {
+      id: '/hooks/weekly-adaptation'
+      path: '/hooks/weekly-adaptation'
+      fullPath: '/hooks/weekly-adaptation'
+      preLoaderRoute: typeof HooksWeeklyAdaptationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hesaplayicilar/makro': {
@@ -1240,6 +1260,7 @@ const rootRouteChildren: RootRouteChildren = {
   HesaplayicilarIdealKiloRoute: HesaplayicilarIdealKiloRoute,
   HesaplayicilarKaloriRoute: HesaplayicilarKaloriRoute,
   HesaplayicilarMakroRoute: HesaplayicilarMakroRoute,
+  HooksWeeklyAdaptationRoute: HooksWeeklyAdaptationRoute,
   KategoriSlugRoute: KategoriSlugRoute,
   HesaplayicilarIndexRoute: HesaplayicilarIndexRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
