@@ -31,6 +31,7 @@ const schema = z.object({
   birth_date: z.string().optional().or(z.literal("")),
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
   height_cm: z.coerce.number().min(50).max(250).optional().or(z.nan()),
+  weight_kg: z.coerce.number().min(20).max(400).optional().or(z.nan()),
   goal: z.string().max(300).optional().or(z.literal("")),
   allergies: z.string().max(500).optional().or(z.literal("")),
   notes: z.string().max(2000).optional().or(z.literal("")),
