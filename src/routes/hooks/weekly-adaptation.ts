@@ -55,6 +55,27 @@ export const Route = createFileRoute("/hooks/weekly-adaptation")({
           to?: number | null;
         }> = [];
 
+        // Resolve a sender (any dietitian/super_admin) for system summary messages
+        const { data: dietitianRoles } = await supabaseAdmin
+          .from("user_roles")
+          .select("user_id")
+          .in("role", ["dietitian", "super_admin"])
+          .limit(1);
+        const systemSenderId = dietitianRoles?.[0]?.user_id ?? null;
+
+        async function postWeeklySummaryMessage(
+          clientId: string,
+          summary: string
+        ) {
+          if (!systemSenderId) return;
+          await supabaseAdmin.from("messages").insert({
+            client_id: clientId,
+            sender_id: systemSenderId,
+            sender_role: "dietitian",
+            content: summary,
+          });
+        }
+
         for (const plan of plans ?? []) {
           try {
             // 1. Aggregate the week
