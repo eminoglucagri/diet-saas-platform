@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GraduationCap, Award, Users, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/site/PageHeader";
+import { CertificatesShowcase } from "@/components/site/CertificatesShowcase";
 import { siteConfig } from "@/config/site";
 import aboutImage from "@/assets/about-foods.jpg";
 
@@ -91,6 +92,8 @@ function AboutPage() {
           ))}
         </aside>
       </section>
+
+      <CertificatesShowcase />
 
       <section className="border-t border-border bg-muted/30">
         <div className="container mx-auto px-4 py-12 text-center">
