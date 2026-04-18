@@ -31,6 +31,7 @@ const schema = z.object({
   birth_date: z.string().optional().or(z.literal("")),
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
   height_cm: z.coerce.number().min(50).max(250).optional().or(z.nan()),
+  weight_kg: z.coerce.number().min(20).max(400).optional().or(z.nan()),
   goal: z.string().max(300).optional().or(z.literal("")),
   allergies: z.string().max(500).optional().or(z.literal("")),
   notes: z.string().max(2000).optional().or(z.literal("")),
@@ -44,7 +45,7 @@ function NewClient() {
   const [copied, setCopied] = useState(false);
   const [form, setForm] = useState({
     full_name: "", email: "", phone: "", birth_date: "", gender: "prefer_not_to_say" as const,
-    height_cm: "", goal: "", allergies: "", notes: "",
+    height_cm: "", weight_kg: "", goal: "", allergies: "", notes: "",
   });
 
   function set<K extends keyof typeof form>(k: K, v: string) { setForm((f) => ({ ...f, [k]: v })); }
@@ -59,6 +60,8 @@ function NewClient() {
     }
     setBusy(true);
     const payload: any = { ...parsed.data };
+    const weightVal = payload.weight_kg;
+    delete payload.weight_kg;
     if (!payload.email) delete payload.email;
     if (!payload.phone) delete payload.phone;
     if (!payload.birth_date) delete payload.birth_date;
@@ -69,6 +72,16 @@ function NewClient() {
     else delete payload.allergies;
     const { data, error } = await supabase.from("clients").insert(payload).select().single();
     if (error) { setBusy(false); toast.error(error.message); return; }
+
+    if (weightVal && !isNaN(weightVal)) {
+      const heightM = payload.height_cm ? Number(payload.height_cm) / 100 : null;
+      const bmi = heightM ? Number((weightVal / (heightM * heightM)).toFixed(2)) : null;
+      await supabase.from("measurements").insert({
+        client_id: data.id,
+        weight_kg: weightVal,
+        bmi,
+      });
+    }
 
     if (createAccount && parsed.data.email) {
       try {
@@ -129,6 +142,7 @@ function NewClient() {
             </select>
           </div>
           <div><Label>Boy (cm)</Label><Input type="number" value={form.height_cm} onChange={(e) => set("height_cm", e.target.value)} /></div>
+          <div><Label>Kilo (kg)</Label><Input type="number" step="0.1" value={form.weight_kg} onChange={(e) => set("weight_kg", e.target.value)} placeholder="Örn. 72.5" /></div>
           <div className="md:col-span-2"><Label>Hedef</Label><Input value={form.goal} onChange={(e) => set("goal", e.target.value)} placeholder="Örn. 8 kg vermek" /></div>
           <div className="md:col-span-2"><Label>Alerjiler (virgülle ayır)</Label><Input value={form.allergies} onChange={(e) => set("allergies", e.target.value)} placeholder="fındık, süt" /></div>
           <div className="md:col-span-2"><Label>Notlar</Label><Textarea rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></div>
