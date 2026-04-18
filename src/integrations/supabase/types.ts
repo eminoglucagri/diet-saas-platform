@@ -73,6 +73,72 @@ export type Database = {
           },
         ]
       }
+      assessment_submissions: {
+        Row: {
+          activity_level: string | null
+          age: number | null
+          allergies: string[] | null
+          created_at: string
+          email: string
+          full_name: string
+          gender: Database["public"]["Enums"]["gender_type"] | null
+          goal: string | null
+          health_conditions: string[] | null
+          height_cm: number | null
+          id: string
+          ip_address: string | null
+          is_read: boolean
+          kvkk_consent: boolean
+          notes: string | null
+          phone: string | null
+          status: string
+          updated_at: string
+          weight_kg: number | null
+        }
+        Insert: {
+          activity_level?: string | null
+          age?: number | null
+          allergies?: string[] | null
+          created_at?: string
+          email: string
+          full_name: string
+          gender?: Database["public"]["Enums"]["gender_type"] | null
+          goal?: string | null
+          health_conditions?: string[] | null
+          height_cm?: number | null
+          id?: string
+          ip_address?: string | null
+          is_read?: boolean
+          kvkk_consent?: boolean
+          notes?: string | null
+          phone?: string | null
+          status?: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          activity_level?: string | null
+          age?: number | null
+          allergies?: string[] | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          gender?: Database["public"]["Enums"]["gender_type"] | null
+          goal?: string | null
+          health_conditions?: string[] | null
+          height_cm?: number | null
+          id?: string
+          ip_address?: string | null
+          is_read?: boolean
+          kvkk_consent?: boolean
+          notes?: string | null
+          phone?: string | null
+          status?: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
       availability: {
         Row: {
           created_at: string
@@ -157,6 +223,45 @@ export type Database = {
           title?: string
           updated_at?: string
           view_count?: number
+        }
+        Relationships: []
+      }
+      certificates: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          id: string
+          image_url: string | null
+          institution: string | null
+          is_visible: boolean
+          name: string
+          updated_at: string
+          year: number | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          institution?: string | null
+          is_visible?: boolean
+          name: string
+          updated_at?: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          institution?: string | null
+          is_visible?: boolean
+          name?: string
+          updated_at?: string
+          year?: number | null
         }
         Relationships: []
       }
@@ -714,6 +819,54 @@ export type Database = {
           updated_at?: string
           whatsapp?: string | null
           youtube?: string | null
+        }
+        Relationships: []
+      }
+      success_stories: {
+        Row: {
+          after_image_url: string | null
+          before_image_url: string | null
+          client_display_name: string | null
+          consent_granted: boolean
+          created_at: string
+          display_order: number
+          duration_weeks: number | null
+          id: string
+          is_published: boolean
+          story: string | null
+          title: string
+          updated_at: string
+          weight_lost_kg: number | null
+        }
+        Insert: {
+          after_image_url?: string | null
+          before_image_url?: string | null
+          client_display_name?: string | null
+          consent_granted?: boolean
+          created_at?: string
+          display_order?: number
+          duration_weeks?: number | null
+          id?: string
+          is_published?: boolean
+          story?: string | null
+          title: string
+          updated_at?: string
+          weight_lost_kg?: number | null
+        }
+        Update: {
+          after_image_url?: string | null
+          before_image_url?: string | null
+          client_display_name?: string | null
+          consent_granted?: boolean
+          created_at?: string
+          display_order?: number
+          duration_weeks?: number | null
+          id?: string
+          is_published?: boolean
+          story?: string | null
+          title?: string
+          updated_at?: string
+          weight_lost_kg?: number | null
         }
         Relationships: []
       }
