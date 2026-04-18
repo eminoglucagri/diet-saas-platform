@@ -157,17 +157,52 @@ function PlanDetail() {
           <section key={i} className="rounded-2xl border border-border bg-card p-4">
             <h2 className="mb-3 font-semibold text-brand">{d.day}</h2>
             <ul className="space-y-3">
-              {d.meals.map((m, j) => (
-                <li key={j} className="rounded-xl bg-muted/40 p-3">
-                  <div className="mb-1 flex items-center justify-between">
-                    <p className="flex items-center gap-1.5 text-sm font-medium"><Utensils className="h-3.5 w-3.5 text-brand" /> {m.name}</p>
-                    {m.calories != null && <span className="text-xs text-muted-foreground">{m.calories} kcal</span>}
-                  </div>
-                  <ul className="ml-5 list-disc space-y-0.5 text-sm">
-                    {m.items.map((it, k) => <li key={k}>{it}</li>)}
-                  </ul>
-                </li>
-              ))}
+              {d.meals.map((m, j) => {
+                const key = `${i}-${j}`;
+                const isSwapping = swapping === key;
+                const showAlt = swapResult && swapResult.di === i && swapResult.mi === j;
+                return (
+                  <li key={j} className="rounded-xl bg-muted/40 p-3">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <p className="flex items-center gap-1.5 text-sm font-medium"><Utensils className="h-3.5 w-3.5 text-brand" /> {m.name}</p>
+                      <div className="flex items-center gap-2">
+                        {m.calories != null && <span className="text-xs text-muted-foreground">{m.calories} kcal</span>}
+                        <button
+                          onClick={() => swapMeal(i, j)}
+                          disabled={isSwapping}
+                          title="Bu öğünü değiştir"
+                          className="text-muted-foreground hover:text-brand disabled:opacity-50"
+                        >
+                          {isSwapping ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                    <ul className="ml-5 list-disc space-y-0.5 text-sm">
+                      {m.items.map((it, k) => <li key={k}>{it}</li>)}
+                    </ul>
+                    {showAlt && (
+                      <div className="mt-3 rounded-lg border border-brand/30 bg-brand/5 p-3 text-sm">
+                        <p className="mb-1 text-xs font-semibold text-brand">AI ÖNERİSİ</p>
+                        <p className="font-medium">{swapResult.alternative.name}{swapResult.alternative.calories ? ` · ${swapResult.alternative.calories} kcal` : ""}</p>
+                        <ul className="ml-5 mt-1 list-disc text-sm">
+                          {swapResult.alternative.items.map((it, k) => <li key={k}>{it}</li>)}
+                        </ul>
+                        {swapResult.alternative.rationale && (
+                          <p className="mt-2 text-xs text-muted-foreground">{swapResult.alternative.rationale}</p>
+                        )}
+                        <div className="mt-3 flex gap-2">
+                          <Button size="sm" onClick={applySwap} className="bg-brand text-brand-foreground hover:bg-brand/90">
+                            <Check className="mr-1 h-3 w-3" /> Uygula
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setSwapResult(null)}>
+                            <X className="mr-1 h-3 w-3" /> Vazgeç
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
