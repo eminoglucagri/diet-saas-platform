@@ -1,17 +1,63 @@
 {
   "name": "NutriPro — Diyetisyen",
   "short_name": "NutriPro",
-  "description": "Sağlıklı yaşamın profesyonel rehberi",
+  "description": "Sağlıklı yaşamın profesyonel rehberi — diyet planı, öğün takibi, ölçüm, sohbet.",
+  "id": "/panel",
   "theme_color": "#10b981",
   "background_color": "#ffffff",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "start_url": "/panel",
   "scope": "/",
   "lang": "tr",
+  "dir": "ltr",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "categories": ["health", "lifestyle", "medical"]
+  "shortcuts": [
+    {
+      "name": "Bugün",
+      "short_name": "Bugün",
+      "description": "Bugünkü öğünler ve hedefler",
+      "url": "/panel/bugun",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Sohbet",
+      "short_name": "Sohbet",
+      "description": "Diyetisyenle mesajlaş",
+      "url": "/panel/sohbet",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Diyet Planım",
+      "short_name": "Plan",
+      "description": "Aktif planını görüntüle",
+      "url": "/panel/plan",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Ölçümler",
+      "short_name": "Ölçüm",
+      "description": "Kilo ve ölçüm gir",
+      "url": "/panel/olcumler",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "share_target": {
+    "action": "/panel/bugun",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
+  "categories": ["health", "lifestyle", "medical"],
+  "prefer_related_applications": false
 }

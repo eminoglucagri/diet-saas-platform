@@ -11,6 +11,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { SiteSettingsProvider } from "@/hooks/use-site-settings";
 import { Toaster } from "@/components/ui/sonner";
 import { registerPwa } from "@/lib/pwa-register";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 function NotFoundComponent() {
   return (
@@ -114,6 +115,7 @@ function RootComponent() {
     <AuthProvider>
       <SiteSettingsProvider>
         <LayoutSwitcher />
+        <InstallPrompt />
         <Toaster />
       </SiteSettingsProvider>
     </AuthProvider>
