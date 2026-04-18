@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   Apple,
   Activity,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import { supabase } from "@/integrations/supabase/client";
 import heroImage from "@/assets/hero-dietitian.jpg";
 
 export const Route = createFileRoute("/")({
@@ -26,6 +28,8 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
+
+type Testimonial = { id: string; display_name: string; rating: number; title: string | null; content: string };
 
 const services = [
   {
@@ -57,22 +61,50 @@ const stats = [
   { value: "4.9/5", label: "Danışan memnuniyeti" },
 ];
 
-const testimonials = [
-  {
-    name: "Selin K.",
-    text: "Hayatımın en sürdürülebilir beslenme programını oluşturduk. Aç kalmadan, kendimi suçlamadan ilerliyorum.",
-  },
-  {
-    name: "Mert A.",
-    text: "Sporcu olarak performansımı artırırken sağlığımı da koruyabildim. Profesyonel ve içten bir yaklaşım.",
-  },
-  {
-    name: "Ayşegül D.",
-    text: "Online görüşmeler çok pratik. Haftalık takip sayesinde motivasyonum hiç düşmedi.",
-  },
+const fallbackTestimonials: Testimonial[] = [
+  { id: "f1", display_name: "Selin K.", rating: 5, title: null, content: "Hayatımın en sürdürülebilir beslenme programını oluşturduk. Aç kalmadan, kendimi suçlamadan ilerliyorum." },
+  { id: "f2", display_name: "Mert A.", rating: 5, title: null, content: "Sporcu olarak performansımı artırırken sağlığımı da koruyabildim. Profesyonel ve içten bir yaklaşım." },
+  { id: "f3", display_name: "Ayşegül D.", rating: 5, title: null, content: "Online görüşmeler çok pratik. Haftalık takip sayesinde motivasyonum hiç düşmedi." },
 ];
 
 function HomePage() {
+  const [testimonials, setTestimonials] = useState<Testimonial[]>(fallbackTestimonials);
+
+  useEffect(() => {
+    supabase
+      .from("testimonials")
+      .select("id, display_name, rating, title, content")
+      .eq("status", "approved")
+      .eq("is_published", true)
+      .order("display_order", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(6)
+      .then(({ data }) => {
+        if (data && data.length > 0) setTestimonials(data as Testimonial[]);
+      });
+  }, []);
+
+  const avgRating = testimonials.reduce((s, t) => s + t.rating, 0) / Math.max(testimonials.length, 1);
+  const reviewJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: siteConfig.name,
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: avgRating.toFixed(1),
+      reviewCount: testimonials.length,
+      bestRating: 5,
+      worstRating: 1,
+    },
+    review: testimonials.slice(0, 5).map((t) => ({
+      "@type": "Review",
+      author: { "@type": "Person", name: t.display_name },
+      reviewRating: { "@type": "Rating", ratingValue: t.rating, bestRating: 5 },
+      reviewBody: t.content,
+      ...(t.title ? { name: t.title } : {}),
+    })),
+  };
+
   return (
     <>
       {/* Hero */}

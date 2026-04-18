@@ -109,6 +109,7 @@ function Profile() {
 
       <div className="mt-6 space-y-2">
         <Link to="/panel/hedefler" className="block rounded-2xl border border-border bg-card p-4 text-sm font-medium hover:border-brand">🎯 Hedefler & Rozetler</Link>
+        <Link to="/panel/yorumlar" className="block rounded-2xl border border-border bg-card p-4 text-sm font-medium hover:border-brand">⭐ Deneyimimi paylaş</Link>
         <Button variant="outline" className="w-full" onClick={() => { signOut(); nav({ to: "/" }); }}>
           <LogOut className="mr-2 h-4 w-4" /> Çıkış yap
         </Button>

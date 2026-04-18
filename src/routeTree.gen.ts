@@ -29,6 +29,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as PanelIndexRouteImport } from './routes/panel.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as PanelYorumlarRouteImport } from './routes/panel.yorumlar'
 import { Route as PanelTariflerRouteImport } from './routes/panel.tarifler'
 import { Route as PanelSohbetRouteImport } from './routes/panel.sohbet'
 import { Route as PanelProfilRouteImport } from './routes/panel.profil'
@@ -45,6 +46,7 @@ import { Route as HesaplayicilarBkiRouteImport } from './routes/hesaplayicilar.b
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AdminSohbetRouteImport } from './routes/admin.sohbet'
 import { Route as PanelPlanIndexRouteImport } from './routes/panel.plan.index'
+import { Route as AdminYorumlarIndexRouteImport } from './routes/admin.yorumlar.index'
 import { Route as AdminTariflerIndexRouteImport } from './routes/admin.tarifler.index'
 import { Route as AdminSertifikalarIndexRouteImport } from './routes/admin.sertifikalar.index'
 import { Route as AdminRandevularIndexRouteImport } from './routes/admin.randevular.index'
@@ -162,6 +164,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const PanelYorumlarRoute = PanelYorumlarRouteImport.update({
+  id: '/yorumlar',
+  path: '/yorumlar',
+  getParentRoute: () => PanelRoute,
+} as any)
 const PanelTariflerRoute = PanelTariflerRouteImport.update({
   id: '/tarifler',
   path: '/tarifler',
@@ -241,6 +248,11 @@ const PanelPlanIndexRoute = PanelPlanIndexRouteImport.update({
   id: '/plan/',
   path: '/plan/',
   getParentRoute: () => PanelRoute,
+} as any)
+const AdminYorumlarIndexRoute = AdminYorumlarIndexRouteImport.update({
+  id: '/yorumlar/',
+  path: '/yorumlar/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminTariflerIndexRoute = AdminTariflerIndexRouteImport.update({
   id: '/tarifler/',
@@ -357,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/panel/profil': typeof PanelProfilRoute
   '/panel/sohbet': typeof PanelSohbetRoute
   '/panel/tarifler': typeof PanelTariflerRoute
+  '/panel/yorumlar': typeof PanelYorumlarRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -376,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/admin/randevular/': typeof AdminRandevularIndexRoute
   '/admin/sertifikalar/': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
+  '/admin/yorumlar/': typeof AdminYorumlarIndexRoute
   '/panel/plan/': typeof PanelPlanIndexRoute
 }
 export interface FileRoutesByTo {
@@ -409,6 +423,7 @@ export interface FileRoutesByTo {
   '/panel/profil': typeof PanelProfilRoute
   '/panel/sohbet': typeof PanelSohbetRoute
   '/panel/tarifler': typeof PanelTariflerRoute
+  '/panel/yorumlar': typeof PanelYorumlarRoute
   '/admin': typeof AdminIndexRoute
   '/panel': typeof PanelIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
@@ -428,6 +443,7 @@ export interface FileRoutesByTo {
   '/admin/randevular': typeof AdminRandevularIndexRoute
   '/admin/sertifikalar': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler': typeof AdminTariflerIndexRoute
+  '/admin/yorumlar': typeof AdminYorumlarIndexRoute
   '/panel/plan': typeof PanelPlanIndexRoute
 }
 export interface FileRoutesById {
@@ -464,6 +480,7 @@ export interface FileRoutesById {
   '/panel/profil': typeof PanelProfilRoute
   '/panel/sohbet': typeof PanelSohbetRoute
   '/panel/tarifler': typeof PanelTariflerRoute
+  '/panel/yorumlar': typeof PanelYorumlarRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -483,6 +500,7 @@ export interface FileRoutesById {
   '/admin/randevular/': typeof AdminRandevularIndexRoute
   '/admin/sertifikalar/': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
+  '/admin/yorumlar/': typeof AdminYorumlarIndexRoute
   '/panel/plan/': typeof PanelPlanIndexRoute
 }
 export interface FileRouteTypes {
@@ -520,6 +538,7 @@ export interface FileRouteTypes {
     | '/panel/profil'
     | '/panel/sohbet'
     | '/panel/tarifler'
+    | '/panel/yorumlar'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -539,6 +558,7 @@ export interface FileRouteTypes {
     | '/admin/randevular/'
     | '/admin/sertifikalar/'
     | '/admin/tarifler/'
+    | '/admin/yorumlar/'
     | '/panel/plan/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -572,6 +592,7 @@ export interface FileRouteTypes {
     | '/panel/profil'
     | '/panel/sohbet'
     | '/panel/tarifler'
+    | '/panel/yorumlar'
     | '/admin'
     | '/panel'
     | '/superadmin'
@@ -591,6 +612,7 @@ export interface FileRouteTypes {
     | '/admin/randevular'
     | '/admin/sertifikalar'
     | '/admin/tarifler'
+    | '/admin/yorumlar'
     | '/panel/plan'
   id:
     | '__root__'
@@ -626,6 +648,7 @@ export interface FileRouteTypes {
     | '/panel/profil'
     | '/panel/sohbet'
     | '/panel/tarifler'
+    | '/panel/yorumlar'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -645,6 +668,7 @@ export interface FileRouteTypes {
     | '/admin/randevular/'
     | '/admin/sertifikalar/'
     | '/admin/tarifler/'
+    | '/admin/yorumlar/'
     | '/panel/plan/'
   fileRoutesById: FileRoutesById
 }
@@ -812,6 +836,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/panel/yorumlar': {
+      id: '/panel/yorumlar'
+      path: '/yorumlar'
+      fullPath: '/panel/yorumlar'
+      preLoaderRoute: typeof PanelYorumlarRouteImport
+      parentRoute: typeof PanelRoute
+    }
     '/panel/tarifler': {
       id: '/panel/tarifler'
       path: '/tarifler'
@@ -923,6 +954,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/panel/plan/'
       preLoaderRoute: typeof PanelPlanIndexRouteImport
       parentRoute: typeof PanelRoute
+    }
+    '/admin/yorumlar/': {
+      id: '/admin/yorumlar/'
+      path: '/yorumlar'
+      fullPath: '/admin/yorumlar/'
+      preLoaderRoute: typeof AdminYorumlarIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/tarifler/': {
       id: '/admin/tarifler/'
@@ -1057,6 +1095,7 @@ interface AdminRouteChildren {
   AdminRandevularIndexRoute: typeof AdminRandevularIndexRoute
   AdminSertifikalarIndexRoute: typeof AdminSertifikalarIndexRoute
   AdminTariflerIndexRoute: typeof AdminTariflerIndexRoute
+  AdminYorumlarIndexRoute: typeof AdminYorumlarIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
@@ -1077,6 +1116,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminRandevularIndexRoute: AdminRandevularIndexRoute,
   AdminSertifikalarIndexRoute: AdminSertifikalarIndexRoute,
   AdminTariflerIndexRoute: AdminTariflerIndexRoute,
+  AdminYorumlarIndexRoute: AdminYorumlarIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -1119,6 +1159,7 @@ interface PanelRouteChildren {
   PanelProfilRoute: typeof PanelProfilRoute
   PanelSohbetRoute: typeof PanelSohbetRoute
   PanelTariflerRoute: typeof PanelTariflerRoute
+  PanelYorumlarRoute: typeof PanelYorumlarRoute
   PanelIndexRoute: typeof PanelIndexRoute
   PanelPlanIdRoute: typeof PanelPlanIdRoute
   PanelPlanIndexRoute: typeof PanelPlanIndexRoute
@@ -1132,6 +1173,7 @@ const PanelRouteChildren: PanelRouteChildren = {
   PanelProfilRoute: PanelProfilRoute,
   PanelSohbetRoute: PanelSohbetRoute,
   PanelTariflerRoute: PanelTariflerRoute,
+  PanelYorumlarRoute: PanelYorumlarRoute,
   PanelIndexRoute: PanelIndexRoute,
   PanelPlanIdRoute: PanelPlanIdRoute,
   PanelPlanIndexRoute: PanelPlanIndexRoute,
