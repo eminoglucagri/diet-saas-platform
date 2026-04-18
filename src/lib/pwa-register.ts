@@ -27,11 +27,12 @@ export function registerPwa() {
     return;
   }
 
-  // Production only — dynamic import so dev bundle stays clean
-  // @ts-expect-error virtual module provided by vite-plugin-pwa at build time
-  import("virtual:pwa-register")
-    .then((mod: { registerSW: (opts?: { immediate?: boolean }) => void }) => {
-      mod.registerSW({ immediate: true });
+  // Production only — dynamic import so dev bundle stays clean.
+  // Use a runtime-computed specifier + @vite-ignore so Vite/SSR doesn't try to resolve the virtual module.
+  const spec = /* @vite-ignore */ "virtual:" + "pwa-register";
+  import(/* @vite-ignore */ spec)
+    .then((mod: { registerSW?: (opts?: { immediate?: boolean }) => void }) => {
+      mod.registerSW?.({ immediate: true });
     })
     .catch(() => {
       // virtual module unavailable in some build modes; ignore
