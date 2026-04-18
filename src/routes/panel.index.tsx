@@ -53,13 +53,40 @@ function PanelHome() {
     if (!client) return;
     const today = new Date().toISOString().slice(0, 10);
     const next = Math.max(0, (water?.glasses ?? 0) + delta);
-    if (water) {
+
+    // Optimistic UI update
+    const previous = water;
+    setWater((w) =>
+      w
+        ? { ...w, glasses: next }
+        : { id: "pending", glasses: next, goal_glasses: 8 },
+    );
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const { enqueue } = await import("@/lib/outbox");
+      await enqueue({
+        table: "water_logs",
+        op: "upsert",
+        payload: { client_id: client.id, log_date: today, glasses: next },
+        onConflict: "client_id,log_date",
+      });
+      toast.message("Çevrimdışısın — internet gelince senkronlanacak.");
+      return;
+    }
+
+    if (water && water.id !== "pending") {
       const { data, error } = await supabase.from("water_logs").update({ glasses: next }).eq("id", water.id).select("id,glasses,goal_glasses").single();
-      if (error) return toast.error(error.message);
+      if (error) {
+        setWater(previous);
+        return toast.error(error.message);
+      }
       setWater(data);
     } else {
       const { data, error } = await supabase.from("water_logs").insert({ client_id: client.id, log_date: today, glasses: next }).select("id,glasses,goal_glasses").single();
-      if (error) return toast.error(error.message);
+      if (error) {
+        setWater(previous);
+        return toast.error(error.message);
+      }
       setWater(data);
     }
   };
