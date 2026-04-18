@@ -1,0 +1,115 @@
+// Web Push subscription management on the frontend.
+// VAPID public key is exposed via VITE_VAPID_PUBLIC_KEY (publishable, not secret).
+import { supabase } from "@/integrations/supabase/client";
+
+export const VAPID_PUBLIC_KEY =
+  (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ??
+  "BEzHrTNJWJe6tIfYH1ZggtffGLf-oj0clKyT3rXwTYqJlSzvbEv5PDlfJD1SoLNCgV35WjLJWBnW8Aqs6OCosiU";
+
+export function isPushSupported(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  );
+}
+
+export function getNotificationPermission(): NotificationPermission | "unsupported" {
+  if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
+  return Notification.permission;
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; ++i) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function arrayBufferToBase64(buf: ArrayBuffer | null): string {
+  if (!buf) return "";
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return window.btoa(bin);
+}
+
+export async function getCurrentSubscription(): Promise<PushSubscription | null> {
+  if (!isPushSupported()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) return null;
+  return await reg.pushManager.getSubscription();
+}
+
+export async function subscribePush(userId: string): Promise<PushSubscription | null> {
+  if (!isPushSupported()) throw new Error("Push notifications bu cihazda desteklenmiyor.");
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("Bildirim izni verilmedi.");
+  }
+
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+  }
+
+  const p256dh = arrayBufferToBase64(sub.getKey("p256dh"));
+  const auth = arrayBufferToBase64(sub.getKey("auth"));
+
+  const { error } = await supabase.from("push_subscriptions").upsert(
+    {
+      user_id: userId,
+      endpoint: sub.endpoint,
+      p256dh,
+      auth,
+      user_agent: navigator.userAgent.slice(0, 500),
+      last_used_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,endpoint" },
+  );
+  if (error) throw error;
+
+  return sub;
+}
+
+export async function unsubscribePush(userId: string): Promise<void> {
+  const sub = await getCurrentSubscription();
+  if (sub) {
+    await supabase.from("push_subscriptions").delete().match({
+      user_id: userId,
+      endpoint: sub.endpoint,
+    });
+    await sub.unsubscribe();
+  }
+}
+
+/** Send a push via the edge function. Returns server response. */
+export async function sendPush(payload: {
+  user_id?: string;
+  user_ids?: string[];
+  type: string;
+  title: string;
+  body?: string;
+  url?: string;
+  tag?: string;
+  ignore_quiet_hours?: boolean;
+}): Promise<{ ok: boolean; sent?: number; failed?: number; error?: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke("send-push", {
+      body: payload,
+    });
+    if (error) return { ok: false, error: error.message };
+    return data as { ok: boolean; sent: number; failed: number };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
