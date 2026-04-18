@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronLeft, Utensils, ShoppingCart, Loader2, RefreshCw, Check, X } from "lucide-react";
+import { ChevronLeft, Utensils, ShoppingCart, Loader2, RefreshCw, Check, X, BookOpen, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -22,6 +22,9 @@ type Plan = {
   carbs_g: number | null;
   fat_g: number | null;
   plan_data: PlanData;
+  phase: string | null;
+  medical_review_required: boolean;
+  method: { name: string; short_description: string | null; medical_review_required: boolean } | null;
 };
 
 function PlanDetail() {

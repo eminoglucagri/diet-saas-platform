@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Plus, Trash2, Loader2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, Sparkles, AlertTriangle } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -86,6 +86,8 @@ function ClientDetail() {
         <Info label="Doğum" value={client.birth_date ?? "—"} />
       </div>
 
+      <MethodSuitabilityWidget clientId={id} />
+
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold">Ölçüm geçmişi</h2>
         {measurements.length > 0 ? (
@@ -142,5 +144,98 @@ function Info({ label, value }: { label: string; value: string }) {
       <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-1 font-medium">{value}</p>
     </div>
+  );
+}
+
+type Evaluation = { code: string; score: number; warnings: string[]; reason: string };
+
+function MethodSuitabilityWidget({ clientId }: { clientId: string }) {
+  const [loading, setLoading] = useState(false);
+  const [evaluations, setEvaluations] = useState<Evaluation[] | null>(null);
+  const [topRec, setTopRec] = useState<string | null>(null);
+  const [methodNames, setMethodNames] = useState<Record<string, string>>({});
+
+  async function analyze() {
+    setLoading(true);
+    try {
+      const { data: methods } = await supabase.from("diet_methods").select("code,name").eq("is_active", true);
+      const map: Record<string, string> = {};
+      (methods ?? []).forEach((m) => { map[m.code] = m.name; });
+      setMethodNames(map);
+
+      const { data, error } = await supabase.functions.invoke("ai-method-suitability", {
+        body: { client_id: clientId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setEvaluations((data.evaluations ?? []).sort((a: Evaluation, b: Evaluation) => b.score - a.score));
+      setTopRec(data.top_recommendation ?? null);
+    } catch (e: any) {
+      toast.error(e.message ?? "Analiz başarısız");
+    }
+    setLoading(false);
+  }
+
+  const top3 = evaluations?.slice(0, 3) ?? [];
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-6">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-brand" />
+          <h2 className="text-lg font-semibold">AI Metod Önerisi</h2>
+        </div>
+        <Button onClick={analyze} disabled={loading} size="sm" variant="outline">
+          {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}
+          {evaluations ? "Yeniden Analiz" : "Analiz Et"}
+        </Button>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">Danışan profilini analiz ederek en uygun bilimsel diyet metodlarını skorlar.</p>
+
+      {!evaluations && !loading && (
+        <p className="mt-4 text-sm text-muted-foreground">Analiz başlatmak için butona tıklayın.</p>
+      )}
+
+      {top3.length > 0 && (
+        <ol className="mt-4 space-y-3">
+          {top3.map((ev, i) => {
+            const name = methodNames[ev.code] ?? ev.code;
+            const isTop = ev.code === topRec;
+            return (
+              <li key={ev.code} className={`rounded-lg border p-3 ${isTop ? "border-brand bg-brand/5" : "border-border"}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-muted-foreground">#{i + 1}</span>
+                      <p className="font-semibold">{name}</p>
+                      {isTop && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-medium text-brand-foreground">EN UYGUN</span>}
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">{ev.reason}</p>
+                    {ev.warnings && ev.warnings.length > 0 && (
+                      <div className="mt-2 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-500">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                        <p>{ev.warnings.join(", ")}</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-2xl font-bold text-brand">{ev.score}</p>
+                    <p className="text-[10px] text-muted-foreground">/100</p>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {evaluations && evaluations.length > 0 && (
+        <Button asChild size="sm" className="mt-4 bg-brand text-brand-foreground hover:bg-brand/90">
+          <Link to={"/admin/diyet-planlari/yeni" as string} search={{ clientId, methodCode: topRec ?? top3[0]?.code } as any}>
+            En Uygun Metodla Plan Oluştur
+          </Link>
+        </Button>
+      )}
+    </section>
   );
 }
