@@ -141,17 +141,15 @@ function AdminLayout() {
 
       <main className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6 lg:px-8">
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Menüyü aç"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Menüyü aç"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
           <Link to="/" className="text-xs text-muted-foreground hover:text-foreground">← Siteyi görüntüle</Link>
         </div>
         <div className="min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-8">
