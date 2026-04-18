@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.ai-meal-swap]
 verify_jwt = false
+
+[functions.ai-method-suitability]
+verify_jwt = false
