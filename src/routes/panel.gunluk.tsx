@@ -77,6 +77,12 @@ function FoodDiary() {
     confidence?: number;
     notes?: string;
   } | null>(null);
+  const [planProgress, setPlanProgress] = useState<{
+    target: number;
+    consumed_today: number;
+    this_meal: number;
+    remaining_after: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -137,6 +143,7 @@ function FoodDiary() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setAiResult(data.analysis);
+      setPlanProgress(data.planProgress ?? null);
       toast.success("AI analizi hazır — kaydetmeden değerleri düzenleyebilirsin.");
     } catch (e) {
       toast.error((e as Error).message);
