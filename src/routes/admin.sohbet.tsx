@@ -250,7 +250,7 @@ function AdminChat() {
                     <ul className="space-y-2">
                       {messages.map((m) => {
                         const mine = m.sender_role === "dietitian";
-                        const isSystem = m.attachment_type === "system_summary";
+                        const isSystem = !!m.attachment_type && m.attachment_type.startsWith("system_");
                         return (
                           <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                             <div className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${
