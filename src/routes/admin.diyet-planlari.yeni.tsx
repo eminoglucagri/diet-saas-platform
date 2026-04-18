@@ -120,6 +120,15 @@ function NewPlanWizard() {
       if (data?.error) throw new Error(data.error);
       if (!data?.plan) throw new Error("Plan üretilemedi");
 
+      const v = data.validation;
+      if (v && !v.ok) {
+        toast.warning(`Plan ${v.attempts} denemede tam uyum sağlanamadı. Manuel kontrol önerilir.`, {
+          description: v.issues?.slice(0, 2).join(" • "),
+        });
+      } else if (v?.attempts > 1) {
+        toast.info(`Plan ${v.attempts}. denemede metod kurallarına uygun şekilde üretildi.`);
+      }
+
       const ins = await supabase.from("diet_plans").insert({
         client_id: clientId,
         title: data.plan.title ?? `${method.name} Planı`,
