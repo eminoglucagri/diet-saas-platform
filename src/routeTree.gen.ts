@@ -14,6 +14,7 @@ import { Route as SssRouteImport } from './routes/sss'
 import { Route as RandevuRouteImport } from './routes/randevu'
 import { Route as PanelRouteImport } from './routes/panel'
 import { Route as OnDegerlendirmeRouteImport } from './routes/on-degerlendirme'
+import { Route as OfflineRouteImport } from './routes/offline'
 import { Route as KvkkRouteImport } from './routes/kvkk'
 import { Route as KayitRouteImport } from './routes/kayit'
 import { Route as IletisimRouteImport } from './routes/iletisim'
@@ -91,6 +92,11 @@ const PanelRoute = PanelRouteImport.update({
 const OnDegerlendirmeRoute = OnDegerlendirmeRouteImport.update({
   id: '/on-degerlendirme',
   path: '/on-degerlendirme',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfflineRoute = OfflineRouteImport.update({
+  id: '/offline',
+  path: '/offline',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KvkkRoute = KvkkRouteImport.update({
@@ -373,6 +379,7 @@ export interface FileRoutesByFullPath {
   '/iletisim': typeof IletisimRoute
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
+  '/offline': typeof OfflineRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/panel': typeof PanelRouteWithChildren
   '/randevu': typeof RandevuRoute
@@ -432,6 +439,7 @@ export interface FileRoutesByTo {
   '/iletisim': typeof IletisimRoute
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
+  '/offline': typeof OfflineRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
@@ -492,6 +500,7 @@ export interface FileRoutesById {
   '/iletisim': typeof IletisimRoute
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
+  '/offline': typeof OfflineRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/panel': typeof PanelRouteWithChildren
   '/randevu': typeof RandevuRoute
@@ -554,6 +563,7 @@ export interface FileRouteTypes {
     | '/iletisim'
     | '/kayit'
     | '/kvkk'
+    | '/offline'
     | '/on-degerlendirme'
     | '/panel'
     | '/randevu'
@@ -613,6 +623,7 @@ export interface FileRouteTypes {
     | '/iletisim'
     | '/kayit'
     | '/kvkk'
+    | '/offline'
     | '/on-degerlendirme'
     | '/randevu'
     | '/sss'
@@ -672,6 +683,7 @@ export interface FileRouteTypes {
     | '/iletisim'
     | '/kayit'
     | '/kvkk'
+    | '/offline'
     | '/on-degerlendirme'
     | '/panel'
     | '/randevu'
@@ -733,6 +745,7 @@ export interface RootRouteChildren {
   IletisimRoute: typeof IletisimRoute
   KayitRoute: typeof KayitRoute
   KvkkRoute: typeof KvkkRoute
+  OfflineRoute: typeof OfflineRoute
   OnDegerlendirmeRoute: typeof OnDegerlendirmeRoute
   PanelRoute: typeof PanelRouteWithChildren
   RandevuRoute: typeof RandevuRoute
@@ -785,6 +798,13 @@ declare module '@tanstack/react-router' {
       path: '/on-degerlendirme'
       fullPath: '/on-degerlendirme'
       preLoaderRoute: typeof OnDegerlendirmeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offline': {
+      id: '/offline'
+      path: '/offline'
+      fullPath: '/offline'
+      preLoaderRoute: typeof OfflineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kvkk': {
@@ -1271,6 +1291,7 @@ const rootRouteChildren: RootRouteChildren = {
   IletisimRoute: IletisimRoute,
   KayitRoute: KayitRoute,
   KvkkRoute: KvkkRoute,
+  OfflineRoute: OfflineRoute,
   OnDegerlendirmeRoute: OnDegerlendirmeRoute,
   PanelRoute: PanelRouteWithChildren,
   RandevuRoute: RandevuRoute,
