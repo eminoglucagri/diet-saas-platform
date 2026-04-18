@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { siteConfig } from "@/config/site";
+import { ShareButton } from "@/components/pwa/ShareButton";
 
 interface Post {
   id: string;
