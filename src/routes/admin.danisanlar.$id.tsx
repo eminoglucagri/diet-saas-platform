@@ -228,6 +228,17 @@ function ClientDetail() {
   );
 }
 
+function PlanStatusBadge({ status }: { status?: string | null }) {
+  const s = status ?? "active";
+  const map: Record<string, { label: string; cls: string }> = {
+    active: { label: "Aktif", cls: "bg-emerald-500/15 text-emerald-700" },
+    paused: { label: "Duraklatıldı", cls: "bg-amber-500/15 text-amber-700" },
+    archived: { label: "Arşiv", cls: "bg-muted text-muted-foreground" },
+  };
+  const v = map[s] ?? map.active;
+  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${v.cls}`}>{v.label}</span>;
+}
+
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4">
