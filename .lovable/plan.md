@@ -1,59 +1,57 @@
 
+Kullanıcı, sitede kurumsal bir diyetisyen platformunda olması gereken **kişiselleştirilmiş AI araçlarının** danışana özel diyet planı bağlamında çalışmadığını söylüyor. Şu an mevcut durum:
 
-Kullanıcı çok geniş bir özellik listesi seçti — bunların hepsini tek seferde yapmak mümkün değil. Mantıklı fazlara bölüp her fazı ayrı ayrı uygulayalım. Önce planı sunuyorum.
+**Mevcut durumun analizi:**
+- `ai-assistant`, `ai-recipe-suggest`, `ai-shopping-list`, `ai-food-vision` edge fonksiyonları mevcut
+- `panel.asistan.tsx`, `panel.tarifler.tsx` gibi danışan panel sayfaları var
+- `diet_plans` tablosu danışana atanmış aktif plan tutuyor (`is_active`, `plan_data`, kalori/makro hedefleri)
+- `clients` tablosu alerjiler, sağlık durumu, hedef, tercihler içeriyor
+- Ama AI araçları çağrılırken bu plan + danışan profili **context olarak verilmiyor** → genel cevaplar üretiyor
 
-## Seçilen Özellikler — 6 Faza Bölünmüş Plan
+**Sorun:** AI fonksiyonları danışanın aktif diyet planını ve profilini bilmediği için kişiselleştirilmiş öneri yapamıyor.
 
-### Faz 1 — Lead Generation & Pazarlama (1-2 gün iş yükü)
-1. **Ücretsiz ön değerlendirme formu** — `/on-degerlendirme` rotası; isim, yaş, boy, kilo, hedef, sağlık geçmişi. Sonuç DB'ye kaydedilir + admin paneline "Lead'ler" sekmesi gelir.
-2. **Online kalori/makro hesaplayıcılar** — `/hesaplayicilar` rotası: BMI, BMR (Mifflin-St Jeor), günlük kalori ihtiyacı, makro dağılımı, ideal kilo. Her biri SEO için ayrı route.
-3. **Müşteri öncesi/sonrası galerisi** — `/basari-hikayeleri` rotası; admin'den KVKK onaylı before/after görselleri yüklenir.
-4. **Sertifikalar/diploma showcase** — `/hakkimda` sayfasına logo şeridi + büyütülebilir sertifika galerisi.
+## Çözüm Planı: Kişiselleştirilmiş AI Bağlamı
 
-### Faz 2 — SEO & İçerik
-5. **Tarif filtreleme** — mevcut `/tarifler` sayfasına vegan, glutensiz, düşük karb, kalori aralığı filtreleri (recipes tablosunda `tags` ve `category` zaten var).
-6. **Kategori sayfaları** — `/kategori/$slug` dinamik route: hamilelik, diyabet, sporcu, PCOS. İlgili blog yazıları + tarifler + AI özet.
-7. **SSS + schema.org markup** — `/sss` rotası, FAQPage JSON-LD.
-8. **Yerel SEO** — `__root.tsx`'e LocalBusiness JSON-LD (adres, telefon, çalışma saatleri).
+### 1. Ortak `client-context` helper'ı (edge functions tarafı)
+`supabase/functions/_shared/client-context.ts` oluştur:
+- JWT'den `user_id` çek → `clients` tablosundan profili al
+- Aktif `diet_plans` (en son `is_active=true`) çek
+- Son 7 günün `food_logs` ve `measurements` kayıtlarını çek
+- Tek bir `ClientContext` objesi döndür: `{ profile, activePlan, recentLogs, lastMeasurement }`
+- Türkçe formatlı bir `buildContextPrompt(ctx)` üret (system prompt'a enjekte edilecek)
 
-### Faz 3 — Danışan Portalı (Mobile-First Yenileme)
-9. **`/panel` mobile-first redesign** — alt navigasyon barı (Ana sayfa, Plan, Ölçümler, Sohbet, Profil).
-10. **Diyet planı detay görüntüleme** — `/panel/plan/$id` günlük öğün kartları.
-11. **Ölçüm grafikleri** — `/panel/olcumler` recharts ile kilo/bel/yağ oranı zaman serisi.
-12. **Hedef & rozet sistemi** — `goals` + `badges` tabloları; "5kg verdim", "30 gün üst üste su içtim" rozetleri.
-13. **Su takibi** — `water_logs` tablosu; günlük bardak sayısı + grafik.
+### 2. AI edge functions güncellemesi
+Aşağıdaki fonksiyonlara `useClientContext: true` parametresi ekle ve system prompt'a enjekte et:
+- **`ai-assistant`**: "Danışanın aktif planı X kcal, alerjisi Y, hedefi Z" → cevaplar plana referansla
+- **`ai-recipe-suggest`**: Plan makrolarına ve alerjilere uygun tarif önerir
+- **`ai-food-vision`**: Çekilen yemek fotoğrafını **plan hedefiyle karşılaştırır** ("bugün 1200/1800 kcal, bu öğün uygun")
+- **`ai-shopping-list`**: Zaten plana göre çalışıyor, danışan tarafından da çağrılabilir hale getir
 
-### Faz 4 — Sohbet & Yemek Günlüğü
-14. **Mesajlaşma** — `messages` tablosu + Realtime; danışan ↔ diyetisyen güvenli sohbet, dosya eki, okundu bilgisi.
-15. **Yemek günlüğü** — `food_logs` tablosu; fotoğraf + açıklama, diyetisyen yorum yapabilir.
-16. **Yemek fotoğrafı analizi (Gemini Vision)** — yüklenen foto → kalori/makro tahmini → günlüğe otomatik eklenir.
+### 3. Yeni edge function: `ai-meal-swap`
+Danışan "öğle yemeğini değiştir" derse → aktif plandaki o öğünü, aynı kalori/makro aralığında, alerji uyumlu bir alternatifle değiştirir ve `diet_plans.plan_data`'yı **opsiyonel olarak güncelleme önerisi** döndürür (otomatik kaydetmez, danışan onaylar).
 
-### Faz 5 — AI Genişletmeleri
-17. **Tarif öneri motoru** — danışanın `dietary_preferences` + `allergies` + `goal` alanlarına göre AI tarif önerir.
-18. **Haftalık alışveriş listesi üretimi** — diyet planından otomatik kategorize alışveriş listesi (PDF olarak indirilebilir).
-19. **AI sohbet asistanı** — `/panel/asistan`; danışanın profili + diyet planı bağlamı ile 7/24 "bunu yiyebilir miyim?" cevabı.
+### 4. Danışan paneli güncellemeleri
+- **`panel.asistan.tsx`**: Üstte "Aktif planınız: X kcal/gün" badge'i göster. Quick action butonları ekle: "Bugünün öğününü değiştir", "Alışveriş listemi oluştur", "Tarif öner".
+- **`panel.tarifler.tsx`**: "Planıma uygun tarif öner" butonu (kişiselleştirilmiş çağrı yapar).
+- **`panel.gunluk.tsx`** (food log): Fotoğraf yükledikten sonra AI yorumunda "Plan hedefinize göre bugün %X tamamlandı" göster.
+- Yeni: **`panel.plan.$id.tsx`** içinde "Bu öğünü değiştir" butonu → `ai-meal-swap` çağırır.
 
-### Faz 6 — Entegrasyonlar & PWA
-20. **PWA** — manifest.json + service worker; "ana ekrana ekle" desteği.
-21. **Online görüşme entegrasyonu** — randevu onayında otomatik Google Meet linki oluşturulur (Lovable AI veya basit `meet.google.com/new` placeholder).
-22. **Müşteri yorumları + schema** — `testimonials` tablosu + Review/AggregateRating JSON-LD.
+### 5. Plan yokken davranış
+Eğer danışana atanmış aktif plan yoksa AI nazikçe: "Diyetisyeniniz size henüz bir plan atamamış. Genel öneriler verebilirim ama kişiselleştirilmiş planlama için diyetisyeninizle iletişime geçin." der + sohbet sayfasına link.
 
-### Bilinçli Olarak Ertelenenler (Daha Sonraki Fazlar)
-- **Apple Health / Google Fit entegrasyonu** — native SDK gerektirir, web'den OAuth + Fitness API ile sınırlı; diyetisyen sitesi için ROI düşük. Manuel adım girişi alanı eklenebilir.
-- **Google Business / Google Reviews API** — Google Business Profile API onay süreci 2-4 hafta sürer; şimdilik manuel testimonials sistemi yeterli.
+## Teknik Detaylar
+- Auth: Edge function'da `Authorization` header'dan `supabase.auth.getUser()` ile user çek, sonra service role ile `clients` join'le
+- RLS zaten doğru (client own data); service role read için güvenli
+- Token tasarrufu: Context'i kısa tut (~300 token), sadece relevant alanları gönder
+- Caching: Aynı oturumda context 5 dk cache'lenebilir (in-memory map)
 
-## Önerim
+## Etkilenen dosyalar
+**Yeni:** `supabase/functions/_shared/client-context.ts`, `supabase/functions/ai-meal-swap/index.ts`
+**Güncellenecek:** `ai-assistant`, `ai-recipe-suggest`, `ai-food-vision`, `ai-shopping-list` (her biri client context kullanacak), `src/routes/panel.asistan.tsx`, `src/routes/panel.tarifler.tsx`, `src/routes/panel.gunluk.tsx`, `src/routes/panel.plan.$id.tsx`
 
-Hepsini tek seferde uygulamak hem token bütçesi hem de kalite açısından sağlıksız. **Faz 1'den başlayalım** (Lead Gen & Pazarlama): en yüksek ROI'li, hızlı kazanım sağlayan ve sonraki fazlara bağımlılığı olmayan kısım.
+## Out of scope (sonraya)
+- Gerçek zamanlı kalori sayma (sadece günlük toplam)
+- Çoklu plan versiyonlama
+- AI'nın planı **otomatik** yeniden yazması (sadece öğün swap önerir)
 
-Onaylarsan Faz 1'i şu sırayla yaparım:
-1. Migration: `assessment_submissions`, `success_stories`, `certificates` tabloları + RLS + storage bucket'lar.
-2. `/on-degerlendirme` formu (4-5 adımlı wizard, sonuç ekranı).
-3. `/hesaplayicilar` + alt rotalar (BMI, BMR, makro, ideal kilo).
-4. `/basari-hikayeleri` galeri sayfası.
-5. `/hakkimda` sayfasına sertifikalar bölümü.
-6. Admin paneline: Leads sekmesi, Başarı hikayeleri yönetimi, Sertifika yönetimi.
-7. `SiteHeader` ve `SiteFooter`'a yeni sayfa linkleri.
-
-Hangisinden başlamak istersin?
-
+Onay verirsen yapacaklarım sırası: (1) shared helper, (2) 4 mevcut edge function güncelleme, (3) yeni meal-swap fonksiyonu, (4) panel UI'larında plan-aware butonlar ve badge'ler.
