@@ -2,9 +2,9 @@
 //
 // Rules:
 // - Never register inside an iframe (Lovable preview).
-// - Never register on a Lovable PREVIEW host (id-preview-- / lovableproject.com).
-// - DO register on the published app (*.lovable.app) and custom domains.
-// - Aggressively unregister any old SW in iframe/preview so stale builds don't take over.
+// - Never register on Lovable preview/editor hosts.
+// - DO register on published apps and custom domains.
+// - Self-healing: if vite-plugin-pwa virtual module fails, register /sw.js directly.
 import { toast } from "sonner";
 
 function inIframe(): boolean {
@@ -18,13 +18,11 @@ function inIframe(): boolean {
 function isPreviewHost(): boolean {
   if (typeof window === "undefined") return false;
   const h = window.location.hostname;
-  // Yalnızca gerçek preview/editor host'ları:
   return (
     h.includes("id-preview--") ||
     h.endsWith(".lovableproject.com") ||
     h.endsWith(".lovable.dev")
   );
-  // NOT: *.lovable.app (yayınlanmış uygulama) ve custom domain'ler PWA için uygun.
 }
 
 async function unregisterAll() {
@@ -41,18 +39,37 @@ async function unregisterAll() {
   }
 }
 
+/** Direct fallback registration — used if virtual:pwa-register fails. */
+async function registerDirectFallback(): Promise<ServiceWorkerRegistration | null> {
+  try {
+    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    console.log("[pwa] direct /sw.js registered, scope:", reg.scope);
+    return reg;
+  } catch (e) {
+    console.error("[pwa] direct /sw.js register failed", e);
+    return null;
+  }
+}
+
 export function registerPwa() {
   if (typeof window === "undefined") return;
-  if (!("serviceWorker" in navigator)) return;
+  if (!("serviceWorker" in navigator)) {
+    console.warn("[pwa] serviceWorker not in navigator");
+    return;
+  }
 
-  // Always strip SW + caches in iframe / preview to keep editor preview clean.
   if (inIframe() || isPreviewHost()) {
+    console.log("[pwa] preview/iframe — skipping SW, cleaning up old registrations");
     void unregisterAll();
     return;
   }
 
-  // Production registration via vite-plugin-pwa's virtual module.
+  console.log("[pwa] production registration starting on", window.location.hostname);
+
   void (async () => {
+    let registered = false;
+
+    // Try the virtual module first (vite-plugin-pwa wires update prompts here)
     try {
       const mod = "virtual:pwa-" + "register";
       const { registerSW } = (await import(/* @vite-ignore */ mod)) as {
@@ -60,6 +77,7 @@ export function registerPwa() {
           immediate?: boolean;
           onNeedRefresh?: () => void;
           onOfflineReady?: () => void;
+          onRegistered?: (r: ServiceWorkerRegistration | undefined) => void;
           onRegisterError?: (error: unknown) => void;
         }) => (reload?: boolean) => Promise<void>;
       };
@@ -69,21 +87,36 @@ export function registerPwa() {
           toast("Yeni sürüm hazır", {
             description: "Uygulamayı yenilemek ister misin?",
             duration: 10000,
-            action: {
-              label: "Yenile",
-              onClick: () => updateSW(true),
-            },
+            action: { label: "Yenile", onClick: () => updateSW(true) },
           });
         },
         onOfflineReady() {
           console.log("[pwa] offline ready");
         },
+        onRegistered(r) {
+          registered = true;
+          console.log("[pwa] virtual:pwa-register OK, scope:", r?.scope);
+        },
         onRegisterError(error: unknown) {
-          console.warn("[pwa] register error", error);
+          console.warn("[pwa] virtual register error", error);
         },
       });
     } catch (e) {
-      console.warn("[pwa] register skipped", e);
+      console.warn("[pwa] virtual:pwa-register import failed, falling back", e);
+    }
+
+    // Give the virtual module up to ~2.5s to actually register, otherwise self-heal
+    await new Promise((r) => setTimeout(r, 1500));
+    let reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) {
+      await new Promise((r) => setTimeout(r, 1000));
+      reg = await navigator.serviceWorker.getRegistration();
+    }
+    if (!reg) {
+      console.warn("[pwa] no SW after virtual module — direct fallback");
+      await registerDirectFallback();
+    } else if (!registered) {
+      console.log("[pwa] SW present (likely from previous session), scope:", reg.scope);
     }
   })();
 }
