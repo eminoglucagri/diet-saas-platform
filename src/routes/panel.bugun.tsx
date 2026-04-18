@@ -264,7 +264,7 @@ function BugunPage() {
       </Card>
 
       {/* Meals */}
-      {meals.length === 0 ? (
+      {!Array.isArray(meals) || meals.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             Bu güne ait öğün bulunamadı.
