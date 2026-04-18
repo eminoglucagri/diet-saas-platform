@@ -8,6 +8,13 @@ import {
   type PlanData,
   type ScheduleMeal,
 } from "./adaptive.server";
+import {
+  aggregateWeek,
+  decideWeeklyAdaptation,
+  getWeekStart,
+  isoDaysBefore,
+  type DailySummaryRow,
+} from "./adaptive.weekly.server";
 
 type Ctx = { supabase: ReturnType<typeof getSupabaseStub>; userId: string };
 function getSupabaseStub() {
