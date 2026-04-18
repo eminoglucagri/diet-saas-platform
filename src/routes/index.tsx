@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import { getSiteConfig } from "@/config/site-dynamic";
 import { supabase } from "@/integrations/supabase/client";
 import heroImage from "@/assets/hero-dietitian.jpg";
+import { useTenant } from "@/hooks/useTenant";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -68,6 +70,8 @@ const fallbackTestimonials: Testimonial[] = [
 ];
 
 function HomePage() {
+  const { tenant } = useTenant();
+  const config = tenant ? getSiteConfig(tenant) : siteConfig;
   const [testimonials, setTestimonials] = useState<Testimonial[]>(fallbackTestimonials);
 
   useEffect(() => {
@@ -88,7 +92,7 @@ function HomePage() {
   const reviewJsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
-    name: siteConfig.name,
+    name: config.name,
     aggregateRating: {
       "@type": "AggregateRating",
       ratingValue: avgRating.toFixed(1),
@@ -120,7 +124,7 @@ function HomePage() {
               <span className="text-brand">size özel bir plan</span> ile başlar.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-              {siteConfig.tagline}. Online ve yüz yüze görüşme seçenekleriyle, hedeflerinize
+              {config.tagline}. Online ve yüz yüze görüşme seçenekleriyle, hedeflerinize
               uygun beslenme programı.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -152,7 +156,7 @@ function HomePage() {
             <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl shadow-xl">
               <img
                 src={heroImage}
-                alt={`${siteConfig.legal.fullName} — ${siteConfig.legal.title}`}
+                alt={`${config.name} — Diyet Danışmanlığı`}
                 className="h-full w-full object-cover"
                 width={1024}
                 height={1280}
