@@ -34,17 +34,18 @@ const nav: NavItem[] = [
 ];
 
 function AdminLayout() {
-  const { user, isStaff, isSuperAdmin, loading, signOut } = useAuth();
+  const { user, isStaff, isSuperAdmin, loading, rolesLoaded, signOut } = useAuth();
   const { settings } = useSiteSettings();
   const nav_ = useNavigate();
   const loc = useLocation();
 
   useEffect(() => {
-    if (!loading && !user) nav_({ to: "/giris" });
-    else if (!loading && user && !isStaff) nav_({ to: "/panel" });
-  }, [user, isStaff, loading, nav_]);
+    if (loading || !rolesLoaded) return;
+    if (!user) nav_({ to: "/giris" });
+    else if (!isStaff) nav_({ to: "/panel" });
+  }, [user, isStaff, loading, rolesLoaded, nav_]);
 
-  if (loading || !user || !isStaff) {
+  if (loading || !rolesLoaded || !user || !isStaff) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-sm text-muted-foreground">Yükleniyor...</div>

@@ -24,16 +24,16 @@ export const Route = createFileRoute("/giris")({
 function LoginPage() {
   const nav = useNavigate();
   const router = useRouter();
-  const { user, isStaff, loading } = useAuth();
+  const { user, isStaff, loading, rolesLoaded } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && rolesLoaded) {
       nav({ to: isStaff ? "/admin" : "/panel" });
     }
-  }, [user, isStaff, loading, nav]);
+  }, [user, isStaff, loading, rolesLoaded, nav]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
