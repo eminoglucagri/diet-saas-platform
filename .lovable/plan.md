@@ -1,121 +1,132 @@
 
 
-## Soru: Danışan sisteme işlemezse ne olur?
+Kullanıcı kapsamlı bir PWA planı istiyor. Mevcut durumu özetleyeyim:
 
-Çok kritik bir endişe. Adaptif sistem **sadece kullanıcı log'larsa** çalışır. Log girilmezse plan da uyum da metabolik kontrol de "kör" kalır. Bunu üç katmanda çözüyorum: **varsayım**, **hatırlatma**, **diyetisyen görünürlüğü**.
+**Mevcut PWA durumu:**
+- `public/manifest.webmanifest` var (standalone, start_url=/panel)
+- `src/lib/pwa-register.ts` mevcut SW'leri **siliyor** (kasıtlı — TanStack Start SSR'a karışmasın diye)
+- Service worker YOK, offline desteği YOK, push notification YOK
+- iOS apple-touch-icon ve meta etiketleri __root.tsx'te var
 
----
+**Hedef:** Diyetisyen + danışan uygulaması için "kurulabilir + offline çalışan + bildirim alan + arka planda senkronize olan" üst düzey PWA.
 
-## A. Engagement Status — kullanıcı ne kadar aktif?
-
-Yeni kolon `daily_compliance_summary.engagement_status`:
-- `engaged` — günün öğünlerinin ≥%50'si log'lanmış
-- `partial` — %1–49 log
-- `silent` — hiç log yok
-
-`silent_days_streak` sayacı: üst üste log girmediği gün sayısı.
+Plan kapsamını net 4 faza bölmek istiyorum, sonra kullanıcı onaylayınca uygularız.
 
 ---
 
-## B. Varsayılan davranış (user log'lamazsa)
+## PWA Master Plan — NutriPro
 
-Hard-coded kurallar, adaptasyon kaosa dönmesin:
+Hedef: Danışanın telefonuna kurabildiği, internetsiz öğün loglayabildiği, randevu/sohbet/hatırlatma bildirimi alan, native uygulama hissi veren bir PWA.
 
-| Sessizlik | Sistemin davranışı |
-|---|---|
-| Gün içinde geçen öğünler | "Plana uyduğu" varsayılır mı? **HAYIR** — `status=planned` kalır, adapte tetiklenmez |
-| 1 gün full silent | `daily_compliance_summary.engagement_status='silent'`, gün için `compliance_pct=null` (sıfır değil — hesaba katılmaz) |
-| 2+ gün silent | Haftalık özet'te o günler **null** olarak işlenir, haftalık ortalama mevcut günlerden alınır |
-| Haftada ≥4 silent gün | Haftalık adaptasyon **devre dışı** — "yetersiz veri" notu, plan değişmez |
-| 7 gün üst üste silent | Plan otomatik `paused` durumuna geçer (yeni kolon `diet_plans.status`); diyetisyen müdahale edene kadar günlük materialize durur |
+### Faz 1 — Temel kurulum (Installable + SSR-safe SW)
 
-**Neden sıfır değil null?** Sıfır compliance, "0 yedi" anlamına gelir → metabolik açık var sanılır → plan haftalık adaptasyonda yanlış telafi yapar. Null = "veri yok, varsayım yapma".
+**1.1 vite-plugin-pwa kurulumu (TanStack Start uyumlu config)**
+- `injectRegister: null` (kayıt manuel, iframe/preview'da bypass edilecek)
+- `devOptions.enabled: false` (preview iframe'de SW asla aktif olmasın)
+- `workbox.navigateFallback: "/offline"` + `navigateFallbackDenylist: [/^\/api/, /^\/hooks/, /^\/~oauth/, /\/_server/]`
+- `globPatterns`: js/css/ico/png/svg/woff2
+
+**1.2 `pwa-register.ts` yeniden yazımı**
+- Iframe + lovable preview host tespiti → SW kayıt etme + eski SW unregister
+- Production'da `registerSW({ onNeedRefresh, onOfflineReady })` kullan
+- "Yeni sürüm hazır, yenile" toast'ı (sonner) ekle
+
+**1.3 Manifest geliştirme**
+- `shortcuts`: Bugün, Sohbet, Plan, Ölçümler (4 hızlı erişim)
+- `share_target`: GET tipi (yemek fotosunu paylaş → /panel/bugun?share=1)
+- `screenshots`: 2 adet (mobil + masaüstü) — install prompt'ta görünür
+- `id: "/panel"`, `protocol_handlers`, `categories` zaten var
+
+**1.4 Install prompt UI**
+- `beforeinstallprompt` yakala, panel header'ında "Uygulamayı yükle" düğmesi göster
+- iOS için ayrı talimat modalı (Safari → Paylaş → Ana ekrana ekle)
+- localStorage ile "şimdi değil" tercihini hatırla
+
+### Faz 2 — Offline & Caching stratejileri
+
+**2.1 Workbox runtime caching**
+- `/_build/assets/*` → CacheFirst (1 yıl)
+- Supabase storage görselleri (`*.supabase.co/storage/v1/object/public/*`) → CacheFirst (30 gün, max 100 entry)
+- Google Fonts → StaleWhileRevalidate
+- `panel/*` HTML → NetworkFirst (3sn timeout, fallback offline)
+- Supabase REST `*/rest/v1/diet_plans*`, `*/rest/v1/daily_meal_schedule*` → StaleWhileRevalidate
+
+**2.2 Offline sayfası**
+- `src/routes/offline.tsx` — son senkronize edilmiş plan + "İnternet bağlantısı yok" mesajı
+- Online dönünce otomatik queue flush
+
+**2.3 IndexedDB outbox (Background Sync)**
+- idb-keyval ile `outbox` store
+- Offline'da yapılan işlemler (öğün loglama, su ekleme, mesaj yazma) outbox'a yazılır
+- `sync` event veya online event → `/api/replay-outbox` flush
+- Workbox `BackgroundSyncPlugin` ile food_logs / water_logs / messages POST'ları için ayrı queue
+
+### Faz 3 — Push Notifications (Web Push)
+
+**3.1 Backend altyapısı**
+- Yeni tablo: `push_subscriptions` (user_id, endpoint, p256dh, auth, user_agent, created_at)
+- VAPID key çifti üret → Supabase secret olarak `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY`
+- Edge function `send-push` (web-push npm paketi) — title, body, url, badge alır
+
+**3.2 Frontend abonelik akışı**
+- `/panel/profil` → "Bildirimleri etkinleştir" toggle
+- `Notification.requestPermission()` + `pushManager.subscribe({ userVisibleOnly, applicationServerKey })`
+- Subscription'ı `push_subscriptions` tablosuna upsert
+
+**3.3 Bildirim tetikleyicileri**
+- Randevu hatırlatma cron (zaten var) → mesaj insert + push gönder
+- Yeni mesaj geldiğinde (admin → danışan) → push
+- Haftalık özet hazır olduğunda → push
+- Sessiz danışan banner aktifleşince → diyetisyene push
+
+**3.4 SW push event handler**
+- `self.addEventListener("push", ...)` — bildirim göster (icon, badge, actions)
+- `notificationclick` → ilgili route'a `clients.openWindow`
+
+### Faz 4 — Native-grade UX iyileştirmeleri
+
+**4.1 App-like davranış**
+- Pull-to-refresh kapatma (`overscroll-behavior: none`)
+- Safe-area inset desteği (iOS notch) — header/footer padding
+- Status bar rengini route'a göre değiştir (`theme-color` meta dinamik)
+- Splash screen iOS için (`apple-touch-startup-image` — 6 farklı boyut)
+
+**4.2 Web Share API entegrasyonu**
+- Plan → "Paylaş" düğmesi (`navigator.share`)
+- Başarı hikayesi → paylaş
+
+**4.3 Periodic Background Sync (Chrome)**
+- Günde 1 kez compliance summary fetch → arka planda cache'le
+
+**4.4 Badging API**
+- Okunmamış mesaj sayısını app icon badge'ine yansıt (`navigator.setAppBadge`)
+
+**4.5 Wake Lock (opsiyonel)**
+- Ölçüm girişi sırasında ekranı uyutma (`navigator.wakeLock.request("screen")`)
 
 ---
 
-## C. Hatırlatma akışı (kullanıcı tarafı)
+### Teknik notlar (geliştirici için)
 
-1. **In-app nudge** — `panel/bugun` her açılışta: önceki günün eksik öğünleri varsa "Dün öğle yemeğini logladın mı? [Evet/Atladım/Hatırlamıyorum]" prompt.
-2. **PWA push notification** (opsiyonel, sonraki faz) — öğün saatlerinde +30dk hatırlatma. Şimdilik in-app banner.
-3. **"Hatırlamıyorum" akışı** — log retroaktif olarak `status=unknown` işaretlenir, compliance hesabına dahil edilmez ama gün toplamından düşürülmez.
-4. **Streak koruma**: Streak sadece engaged günlerde sayılır; silent gün streak'i sıfırlamaz ama uzatmaz da ("dondurulur"). Bu, hastalık/seyahatte kullanıcı motivasyonunu kırmaz.
-
----
-
-## D. Diyetisyen görünürlüğü ve müdahale
-
-**`admin/danisanlar/$id` Uyum bölümü** — engagement panel:
-- Son 30 gün takvim ısı haritası: yeşil (engaged) / sarı (partial) / gri (silent)
-- "Cansu son 5 gündür log girmiyor" üst banner uyarısı
-- Aksiyonlar: "Hatırlatma mesajı gönder" (mevcut messages tablosu), "Planı duraklat", "Plana yeniden başlat (silent counter sıfırla)"
-
-**Otomatik bildirim (mevcut messages üzerinden)**:
-- 3 gün silent → diyetisyene düşük öncelik bildirim
-- 7 gün silent → yüksek öncelik + plan otomatik paused, "Cansu sistemden uzaklaştı, durum değerlendirin"
-
-**`admin/uyum.tsx` dashboard**:
-- "Sessiz danışanlar" sekmesi — silent_days_streak ≥3 olanlar listesi, hızlı mesaj gönderme.
+- **TanStack Start SSR uyumu:** SW kaydı sadece `typeof window !== "undefined" && !inIframe && !isLovablePreview` koşulunda. Preview iframe'de eski SW'ler `getRegistrations().unregister()` ile temizlenmeye devam edecek.
+- **Build:** vite-plugin-pwa `strategies: "generateSW"`, `registerType: "prompt"` (otomatik update yerine kullanıcıya soralım — çünkü diyet planı veri tutarlılığı kritik).
+- **Push güvenlik:** `push_subscriptions` RLS — kullanıcı sadece kendi abonelikleri; staff tümünü okur. VAPID private key sadece edge function'da.
+- **Bundle:** web-push npm Cloudflare Worker uyumlu değil; bunun yerine Deno edge function'da `npm:web-push@3.6` veya manuel Web Crypto + JWT (ES256) imzalama kullanırız. Plan: `npm:web-push` dene, çalışmazsa manuel JWT'ye düşeriz.
+- **Migration:** `push_subscriptions` tablosu + RLS + unique index (user_id, endpoint).
+- **Test:** Lovable preview iframe'de offline/install/push test edilemez — sadece published URL'de (https://diyet.czmdigital.com) çalışır. Bu önemli, kullanıcıyı uyarmalıyız.
 
 ---
 
-## E. Adaptasyon mantığına eklenen "veri yeterliliği" guard
+### Öneri: Aşamalı uygulama
 
-Mevcut planda olan günlük & haftalık adaptasyon fonksiyonlarına önkoşul:
+Tek mesajda 4 fazı birden yapmak çok büyük (10+ dosya, migration, edge function, SW config). Öneri:
 
-```
-Günlük adaptasyon:
-  IF logged_meals_count == 0 → return (hiçbir şey yapma)
-  IF logged_meals_count < remaining_meals_count → adapte sadece sapma >%30 ise
-
-Haftalık adaptasyon:
-  IF engaged_days < 3 → "yetersiz veri, adaptasyon atlandı" notu, planı değiştirme
-  IF engaged_days 3-4 → smoothing %50 hassasiyetle (yarı dozda)
-  IF engaged_days 5-7 → tam smoothing
-```
-
-Bu, "1 öğün yiyip kalan 4'ü atladı, sistem akşam yemeğini 2000 kcal yaptı" gibi delilik senaryolarını engeller.
-
----
-
-## F. Plan duraklatma (`diet_plans.status`)
-
-Yeni enum kolon: `active | paused | archived`
-- `active` — günlük materialize çalışır, adaptasyon devrede
-- `paused` — materialize durur, danışan paneli "Diyetisyenin seninle iletişime geçecek" mesajı gösterir, log girişi açık kalır
-- `archived` — pasif plan (mevcut `is_active=false` davranışı)
-
-Diyetisyen tek tıkla pause/resume yapar.
-
----
-
-## G. Bilimsel argüman
-
-Klinik diyetisyenlikte **self-monitoring adherence** uyum'un birinci yordayıcısıdır (2018 Burke et al.). Sistem log yokken **"varsayımsal uyum" hesaplamamalı** — bu hem yanlış metabolik kararlar verir hem de danışana sahte motivasyon ("haftan %85 uyumlu" derken aslında hiç log girmemişse). Bizim yaklaşımımız: **"veri yoksa karar yok, sadece hatırlatma ve diyetisyen visibility"**.
-
----
-
-## H. Uygulama sırası (ana plana entegre)
-
-Mevcut adım sırasını şöyle güncelliyorum:
-
-1. DB migration → +`engagement_status`, `silent_days_streak` kolonları, `diet_plans.status` enum, "veri yoksa null" kuralı
-2. ... (mevcut adımlar)
-3. `compute-daily-compliance` → engagement_status hesabı + null politikası
-4. `panel/bugun` → "Dün eksik kalan log" prompt + retroaktif log
-5. `adapt-remaining-meals` & `adapt-next-week` → veri yeterliliği guard'ı
-6. Diyetisyen `admin/danisanlar/$id` → engagement ısı haritası + sessiz bannner + plan duraklat
-7. Otomatik bildirim akışına: 3 gün silent → düşük, 7 gün → yüksek + auto-pause
-8. `admin/uyum.tsx` → "Sessiz danışanlar" sekmesi
-
----
-
-## Özet karar matrisi
-
-| Senaryo | Sistem davranışı | Diyetisyen aksiyonu |
+| Adım | Kapsam | Tahmini dosya |
 |---|---|---|
-| 0 log/gün | Adaptasyon yok, gün null | 3 gün → bildirim |
-| 1-2 öğün log | Sapma >%30 ise adapte | İzle |
-| Tam log | Normal adaptasyon | Otomatik raporlar |
-| 7 gün silent | Plan auto-paused | Yüksek öncelik bildirim |
-| Hafta <3 engaged gün | Haftalık adaptasyon iptal | "Yetersiz veri" raporu |
+| **A** | Faz 1 (installable + SW base + install prompt) | 5 dosya |
+| **B** | Faz 2 (offline + outbox + workbox caching) | 4 dosya |
+| **C** | Faz 3 (push notifications uçtan uca) | 6 dosya + 1 migration + 1 edge function |
+| **D** | Faz 4 (native UX cilası) | 3-4 dosya |
+
+Hangi adımdan başlayalım? Hepsini sırayla tek tek mi yoksa A+B birleşik mi?
 
