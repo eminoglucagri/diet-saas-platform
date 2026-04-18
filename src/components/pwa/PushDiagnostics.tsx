@@ -93,7 +93,7 @@ export function PushDiagnostics() {
         {checks.map((c) => (
           <li key={c.label} className="flex items-start gap-2">
             {c.ok === true ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
             ) : c.ok === false ? (
               <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
             ) : (
