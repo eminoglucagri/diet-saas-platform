@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, ClipboardList, LineChart, MessageCircle, UtensilsCrossed, ChefHat, Sparkles, Menu } from "lucide-react";
+import { Home, ClipboardList, LineChart, MessageCircle, UtensilsCrossed, ChefHat, Sparkles, Menu, Sun } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/panel")({
 
 const tabs = [
   { to: "/panel", label: "Ana Sayfa", icon: Home },
+  { to: "/panel/bugun", label: "Bugün", icon: Sun },
   { to: "/panel/plan", label: "Diyet Planım", icon: ClipboardList },
   { to: "/panel/gunluk", label: "Günlük", icon: UtensilsCrossed },
   { to: "/panel/tarifler", label: "Tarifler", icon: ChefHat },
@@ -120,7 +121,7 @@ function PanelLayout() {
 
       {/* Mobile bottom tab bar (md and below) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden">
-        <ul className="mx-auto grid max-w-md grid-cols-7">
+        <ul className="mx-auto grid max-w-md grid-cols-8">
           {tabs.map((t) => {
             const active = isActive(t.to);
             const Icon = t.icon;
