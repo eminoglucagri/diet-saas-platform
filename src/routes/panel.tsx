@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, ClipboardList, LineChart, MessageCircle, UtensilsCrossed, ChefHat, Sparkles, Menu } from "lucide-react";
+import { Home, ClipboardList, LineChart, MessageCircle, UtensilsCrossed, ChefHat, Sparkles, Menu, Sun } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/panel")({
 
 const tabs = [
   { to: "/panel", label: "Ana Sayfa", icon: Home },
+  { to: "/panel/bugun", label: "Bugün", icon: Sun },
   { to: "/panel/plan", label: "Diyet Planım", icon: ClipboardList },
   { to: "/panel/gunluk", label: "Günlük", icon: UtensilsCrossed },
   { to: "/panel/tarifler", label: "Tarifler", icon: ChefHat },

@@ -1,0 +1,396 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  buildScheduleRowsForDate,
+  computeDailyAdaptation,
+  computeDailyCompliance,
+  type PlanData,
+  type ScheduleMeal,
+} from "./adaptive.server";
+
+type Ctx = { supabase: ReturnType<typeof getSupabaseStub>; userId: string };
+function getSupabaseStub() {
+  // Type helper only — actual client comes from middleware context
+  return null as unknown as import("@supabase/supabase-js").SupabaseClient<
+    import("@/integrations/supabase/types").Database
+  >;
+}
+
+async function resolveClientId(supabase: Ctx["supabase"], userId: string, requestedClientId?: string) {
+  if (requestedClientId) {
+    // Verify user has access (either is the client or is staff)
+    const { data: client } = await supabase
+      .from("clients")
+      .select("id, user_id")
+      .eq("id", requestedClientId)
+      .maybeSingle();
+    if (!client) throw new Error("Danışan bulunamadı");
+    if (client.user_id !== userId) {
+      // Check staff role
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId);
+      const isStaff = roles?.some((r) => r.role === "dietitian" || r.role === "super_admin");
+      if (!isStaff) throw new Error("Yetkiniz yok");
+    }
+    return requestedClientId;
+  }
+  // Default: lookup client by user
+  const { data: client } = await supabase
+    .from("clients")
+    .select("id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!client) throw new Error("Danışan kaydınız bulunamadı");
+  return client.id;
+}
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// ============================================
+// 1. Materialize today's schedule from active plan
+// ============================================
+export const materializeDailySchedule = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const clientId = await resolveClientId(supabase, userId, data.clientId);
+    const dateIso = data.date ?? todayIso();
+    const targetDate = new Date(dateIso + "T00:00:00Z");
+
+    // Find active plan
+    const { data: plan } = await supabase
+      .from("diet_plans")
+      .select("id, plan_data, status, daily_calorie_target")
+      .eq("client_id", clientId)
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!plan) {
+      return { materialized: 0, reason: "Aktif plan yok" };
+    }
+    if (plan.status === "paused") {
+      return { materialized: 0, reason: "Plan duraklatılmış" };
+    }
+    if (plan.status === "archived") {
+      return { materialized: 0, reason: "Plan arşivlenmiş" };
+    }
+
+    // Check if already materialized
+    const { data: existing } = await supabase
+      .from("daily_meal_schedule")
+      .select("id")
+      .eq("client_id", clientId)
+      .eq("schedule_date", dateIso)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      return { materialized: 0, reason: "Bugün için plan zaten oluşturulmuş", existing: true };
+    }
+
+    const rows = buildScheduleRowsForDate({
+      clientId,
+      planId: plan.id,
+      plan: (plan.plan_data as PlanData | null) ?? null,
+      date: targetDate,
+    });
+
+    if (rows.length === 0) {
+      return { materialized: 0, reason: "Plan içeriği bu gün için boş" };
+    }
+
+    const { error } = await supabase.from("daily_meal_schedule").insert(rows);
+    if (error) throw new Error(`Materialize hatası: ${error.message}`);
+
+    return { materialized: rows.length, planId: plan.id, dailyTarget: plan.daily_calorie_target };
+  });
+
+// ============================================
+// 2. Log a meal action (followed | deviated | skipped | unknown)
+// ============================================
+export const logMealAction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      scheduleId: string;
+      action: "followed" | "deviated" | "skipped" | "unknown";
+      foodLogId?: string;
+      actualKcal?: number;
+      actualProteinG?: number;
+      actualCarbsG?: number;
+      actualFatG?: number;
+      notes?: string;
+    }) => input
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+
+    // Load schedule row
+    const { data: sched, error: schedErr } = await supabase
+      .from("daily_meal_schedule")
+      .select("id, client_id, plan_id, planned_kcal, planned_protein_g, planned_carbs_g, planned_fat_g, status")
+      .eq("id", data.scheduleId)
+      .maybeSingle();
+    if (schedErr || !sched) throw new Error("Öğün kaydı bulunamadı");
+
+    // Verify access
+    await resolveClientId(supabase, userId, sched.client_id);
+
+    const statusMap = {
+      followed: "completed",
+      deviated: "deviated",
+      skipped: "skipped",
+      unknown: "unknown",
+    } as const;
+    const newStatus = statusMap[data.action];
+
+    const actualKcal =
+      data.action === "skipped"
+        ? 0
+        : data.action === "followed"
+        ? data.actualKcal ?? sched.planned_kcal ?? 0
+        : data.actualKcal ?? 0;
+    const actualP =
+      data.action === "skipped"
+        ? 0
+        : data.action === "followed"
+        ? data.actualProteinG ?? sched.planned_protein_g ?? null
+        : data.actualProteinG ?? null;
+    const actualC =
+      data.action === "skipped"
+        ? 0
+        : data.action === "followed"
+        ? data.actualCarbsG ?? sched.planned_carbs_g ?? null
+        : data.actualCarbsG ?? null;
+    const actualF =
+      data.action === "skipped"
+        ? 0
+        : data.action === "followed"
+        ? data.actualFatG ?? sched.planned_fat_g ?? null
+        : data.actualFatG ?? null;
+
+    const { error: updErr } = await supabase
+      .from("daily_meal_schedule")
+      .update({
+        status: newStatus,
+        actual_kcal: actualKcal,
+        actual_protein_g: actualP,
+        actual_carbs_g: actualC,
+        actual_fat_g: actualF,
+        food_log_id: data.foodLogId ?? null,
+      })
+      .eq("id", data.scheduleId);
+    if (updErr) throw new Error(`Güncelleme hatası: ${updErr.message}`);
+
+    const deviationKcal = (Number(actualKcal) || 0) - (Number(sched.planned_kcal) || 0);
+    await supabase.from("meal_compliance_events").insert({
+      client_id: sched.client_id,
+      schedule_id: sched.id,
+      event_type: data.action,
+      deviation_kcal: deviationKcal,
+      notes: data.notes ?? null,
+    });
+
+    return { ok: true, scheduleId: sched.id, planId: sched.plan_id, clientId: sched.client_id };
+  });
+
+// ============================================
+// 3. Adapt remaining meals for today
+// ============================================
+export const adaptRemainingMeals = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const clientId = await resolveClientId(supabase, userId, data.clientId);
+    const dateIso = data.date ?? todayIso();
+
+    // Get plan target
+    const { data: plan } = await supabase
+      .from("diet_plans")
+      .select("id, daily_calorie_target, adaptive_enabled, status")
+      .eq("client_id", clientId)
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!plan) return { skipped: true, reason: "Aktif plan yok", adapted: [] };
+    if (!plan.adaptive_enabled) return { skipped: true, reason: "Adaptasyon kapalı", adapted: [] };
+    if (plan.status !== "active") return { skipped: true, reason: "Plan aktif değil", adapted: [] };
+
+    const { data: meals } = await supabase
+      .from("daily_meal_schedule")
+      .select(
+        "id, meal_index, status, planned_kcal, planned_protein_g, planned_carbs_g, planned_fat_g, actual_kcal, actual_protein_g, actual_carbs_g, actual_fat_g, adapted, adapted_from_kcal"
+      )
+      .eq("client_id", clientId)
+      .eq("schedule_date", dateIso)
+      .order("meal_index", { ascending: true });
+
+    const result = computeDailyAdaptation({
+      meals: (meals ?? []) as ScheduleMeal[],
+      dailyTargetKcal: plan.daily_calorie_target ?? 0,
+    });
+
+    if (result.skipped || result.adapted.length === 0) {
+      return { skipped: true, reason: result.reason, warnings: result.warnings, adapted: [] };
+    }
+
+    // Apply adaptations
+    for (const a of result.adapted) {
+      await supabase
+        .from("daily_meal_schedule")
+        .update({
+          planned_kcal: a.new_kcal,
+          planned_protein_g: a.new_protein_g,
+          planned_carbs_g: a.new_carbs_g,
+          planned_fat_g: a.new_fat_g,
+          adapted: true,
+          adapted_from_kcal: a.from_kcal,
+          adaptation_reason: a.reason,
+        })
+        .eq("id", a.id);
+
+      await supabase.from("meal_compliance_events").insert({
+        client_id: clientId,
+        schedule_id: a.id,
+        event_type: "adapted",
+        deviation_kcal: a.new_kcal - a.from_kcal,
+        notes: a.reason,
+      });
+    }
+
+    return { skipped: false, adapted: result.adapted, warnings: result.warnings };
+  });
+
+// ============================================
+// 4. Compute daily compliance summary
+// ============================================
+export const computeDailyComplianceFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const clientId = await resolveClientId(supabase, userId, data.clientId);
+    const dateIso = data.date ?? todayIso();
+
+    const { data: meals } = await supabase
+      .from("daily_meal_schedule")
+      .select(
+        "id, meal_index, status, planned_kcal, planned_protein_g, planned_carbs_g, planned_fat_g, actual_kcal, actual_protein_g, actual_carbs_g, actual_fat_g, adapted, adapted_from_kcal, plan_id"
+      )
+      .eq("client_id", clientId)
+      .eq("schedule_date", dateIso)
+      .order("meal_index", { ascending: true });
+
+    if (!meals || meals.length === 0) {
+      return { skipped: true, reason: "Bu gün için öğün yok" };
+    }
+
+    const summary = computeDailyCompliance(meals as ScheduleMeal[]);
+
+    // Compute silent_days_streak: count consecutive silent days backwards from yesterday
+    let silentStreak = summary.engagement_status === "silent" ? 1 : 0;
+    if (summary.engagement_status !== "silent") {
+      silentStreak = 0;
+    } else {
+      // Look back up to 30 days
+      const { data: prior } = await supabase
+        .from("daily_compliance_summary")
+        .select("summary_date, engagement_status")
+        .eq("client_id", clientId)
+        .lt("summary_date", dateIso)
+        .order("summary_date", { ascending: false })
+        .limit(30);
+      for (const r of prior ?? []) {
+        if (r.engagement_status === "silent") silentStreak++;
+        else break;
+      }
+    }
+
+    // Compute streak_day_number (consecutive engaged days)
+    let streakDay = summary.engagement_status === "engaged" ? 1 : 0;
+    if (summary.engagement_status === "engaged") {
+      const { data: prior } = await supabase
+        .from("daily_compliance_summary")
+        .select("summary_date, engagement_status")
+        .eq("client_id", clientId)
+        .lt("summary_date", dateIso)
+        .order("summary_date", { ascending: false })
+        .limit(30);
+      for (const r of prior ?? []) {
+        if (r.engagement_status === "engaged") streakDay++;
+        else break;
+      }
+    }
+
+    const planId = (meals[0] as { plan_id?: string | null }).plan_id ?? null;
+
+    const { error } = await supabase.from("daily_compliance_summary").upsert(
+      {
+        client_id: clientId,
+        plan_id: planId,
+        summary_date: dateIso,
+        total_planned_kcal: summary.total_planned_kcal,
+        total_actual_kcal: summary.total_actual_kcal,
+        deviation_kcal: summary.deviation_kcal,
+        compliance_pct: summary.compliance_pct,
+        meals_total: summary.meals_total,
+        meals_followed: summary.meals_followed,
+        meals_deviated: summary.meals_deviated,
+        meals_skipped: summary.meals_skipped,
+        meals_logged: summary.meals_logged,
+        engagement_status: summary.engagement_status,
+        silent_days_streak: silentStreak,
+        streak_day_number: streakDay,
+      },
+      { onConflict: "client_id,summary_date" }
+    );
+    if (error) throw new Error(`Özet kaydı hatası: ${error.message}`);
+
+    return { ok: true, summary, silentStreak, streakDay };
+  });
+
+// ============================================
+// 5. Fetch today's schedule for UI
+// ============================================
+export const getTodaySchedule = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const clientId = await resolveClientId(supabase, userId, data.clientId);
+    const dateIso = data.date ?? todayIso();
+
+    const { data: plan } = await supabase
+      .from("diet_plans")
+      .select("id, title, daily_calorie_target, protein_g, carbs_g, fat_g, status, adaptive_enabled, weekly_adaptive_enabled")
+      .eq("client_id", clientId)
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const { data: meals } = await supabase
+      .from("daily_meal_schedule")
+      .select("*")
+      .eq("client_id", clientId)
+      .eq("schedule_date", dateIso)
+      .order("meal_index", { ascending: true });
+
+    const { data: summary } = await supabase
+      .from("daily_compliance_summary")
+      .select("*")
+      .eq("client_id", clientId)
+      .eq("summary_date", dateIso)
+      .maybeSingle();
+
+    return { clientId, date: dateIso, plan, meals: meals ?? [], summary };
+  });
