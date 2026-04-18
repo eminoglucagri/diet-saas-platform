@@ -12,7 +12,7 @@ export const Route = createFileRoute("/panel/")({
 
 type Client = { id: string; full_name: string };
 type Appt = { id: string; appointment_date: string; start_time: string; type: string; status: string };
-type Plan = { id: string; title: string; daily_calorie_target: number | null };
+type Plan = { id: string; title: string; daily_calorie_target: number | null; phase: string | null; method: { name: string } | { name: string }[] | null };
 type Water = { id: string; glasses: number; goal_glasses: number };
 type Goal = { id: string; title: string; status: string; start_value: number | null; target_value: number | null; unit: string | null };
 type UserBadge = { id: string; awarded_at: string; badges: { name: string; icon: string | null; description: string | null } };
@@ -36,13 +36,13 @@ function PanelHome() {
       const today = new Date().toISOString().slice(0, 10);
       const [a, p, w, g, b] = await Promise.all([
         supabase.from("appointments").select("id,appointment_date,start_time,type,status").eq("client_id", c.data.id).gte("appointment_date", today).order("appointment_date").limit(3),
-        supabase.from("diet_plans").select("id,title,daily_calorie_target").eq("client_id", c.data.id).eq("is_active", true).order("created_at", { ascending: false }).limit(1),
+        supabase.from("diet_plans").select("id,title,daily_calorie_target,phase,method:diet_methods(name)").eq("client_id", c.data.id).eq("is_active", true).order("created_at", { ascending: false }).limit(1),
         supabase.from("water_logs").select("id,glasses,goal_glasses").eq("client_id", c.data.id).eq("log_date", today).maybeSingle(),
         supabase.from("goals").select("id,title,status,start_value,target_value,unit").eq("client_id", c.data.id).eq("status", "active").limit(3),
         supabase.from("user_badges").select("id,awarded_at,badges(name,icon,description)").eq("client_id", c.data.id).order("awarded_at", { ascending: false }).limit(4),
       ]);
       setAppts(a.data ?? []);
-      setPlans(p.data ?? []);
+      setPlans((p.data ?? []) as Plan[]);
       setWater(w.data ?? null);
       setGoals(g.data ?? []);
       setBadges((b.data as any) ?? []);
@@ -108,13 +108,17 @@ function PanelHome() {
 
           <section className="rounded-2xl border border-border bg-card p-5">
             <h2 className="mb-3 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-brand" /> Aktif Planım</h2>
-            {plans[0] ? (
-              <Link to="/panel/plan/$id" params={{ id: plans[0].id }} className="block rounded-xl border border-border bg-background p-4 hover:border-brand">
-                <p className="font-medium">{plans[0].title}</p>
-                {plans[0].daily_calorie_target && <p className="mt-1 text-xs text-muted-foreground">{plans[0].daily_calorie_target} kcal/gün</p>}
-                <p className="mt-2 text-xs text-brand">Detayları gör →</p>
-              </Link>
-            ) : (
+            {plans[0] ? (() => {
+              const m = Array.isArray(plans[0].method) ? plans[0].method[0] : plans[0].method;
+              return (
+                <Link to="/panel/plan/$id" params={{ id: plans[0].id }} className="block rounded-xl border border-border bg-background p-4 hover:border-brand">
+                  <p className="font-medium">{plans[0].title}</p>
+                  {m?.name && <p className="mt-0.5 text-xs text-brand">{m.name}{plans[0].phase ? ` · Faz: ${plans[0].phase}` : ""}</p>}
+                  {plans[0].daily_calorie_target && <p className="mt-1 text-xs text-muted-foreground">{plans[0].daily_calorie_target} kcal/gün</p>}
+                  <p className="mt-2 text-xs text-brand">Detayları gör →</p>
+                </Link>
+              );
+            })() : (
               <p className="text-sm text-muted-foreground">Henüz aktif plan yok.</p>
             )}
           </section>
