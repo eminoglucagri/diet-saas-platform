@@ -9,6 +9,7 @@ interface AuthCtx {
   session: Session | null;
   roles: AppRole[];
   loading: boolean;
+  rolesLoaded: boolean;
   isStaff: boolean;
   isSuperAdmin: boolean;
   signOut: () => Promise<void>;
@@ -64,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isStaff = isSuperAdmin || roles.includes("dietitian");
 
   return (
-    <Ctx.Provider value={{ user, session, roles, loading, isStaff, isSuperAdmin, signOut }}>
+    <Ctx.Provider value={{ user, session, roles, loading, rolesLoaded, isStaff, isSuperAdmin, signOut }}>
       {children}
     </Ctx.Provider>
   );
