@@ -474,6 +474,75 @@ export type Database = {
         }
         Relationships: []
       }
+      diet_methods: {
+        Row: {
+          ai_prompt_template: string | null
+          category: string
+          code: string
+          contraindications: string[] | null
+          created_at: string
+          default_macros: Json
+          description: string | null
+          display_order: number
+          educational_content: string | null
+          evidence_level: string | null
+          id: string
+          is_active: boolean
+          meal_pattern: Json
+          medical_review_required: boolean
+          monitoring_metrics: string[] | null
+          name: string
+          phases: string[] | null
+          restrictions: Json
+          short_description: string | null
+          updated_at: string
+        }
+        Insert: {
+          ai_prompt_template?: string | null
+          category?: string
+          code: string
+          contraindications?: string[] | null
+          created_at?: string
+          default_macros?: Json
+          description?: string | null
+          display_order?: number
+          educational_content?: string | null
+          evidence_level?: string | null
+          id?: string
+          is_active?: boolean
+          meal_pattern?: Json
+          medical_review_required?: boolean
+          monitoring_metrics?: string[] | null
+          name: string
+          phases?: string[] | null
+          restrictions?: Json
+          short_description?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ai_prompt_template?: string | null
+          category?: string
+          code?: string
+          contraindications?: string[] | null
+          created_at?: string
+          default_macros?: Json
+          description?: string | null
+          display_order?: number
+          educational_content?: string | null
+          evidence_level?: string | null
+          id?: string
+          is_active?: boolean
+          meal_pattern?: Json
+          medical_review_required?: boolean
+          monitoring_metrics?: string[] | null
+          name?: string
+          phases?: string[] | null
+          restrictions?: Json
+          short_description?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       diet_plans: {
         Row: {
           ai_generated: boolean
@@ -486,6 +555,10 @@ export type Database = {
           fat_g: number | null
           id: string
           is_active: boolean
+          medical_review_required: boolean
+          method_customizations: Json
+          method_id: string | null
+          phase: string | null
           plan_data: Json
           protein_g: number | null
           start_date: string | null
@@ -503,6 +576,10 @@ export type Database = {
           fat_g?: number | null
           id?: string
           is_active?: boolean
+          medical_review_required?: boolean
+          method_customizations?: Json
+          method_id?: string | null
+          phase?: string | null
           plan_data?: Json
           protein_g?: number | null
           start_date?: string | null
@@ -520,6 +597,10 @@ export type Database = {
           fat_g?: number | null
           id?: string
           is_active?: boolean
+          medical_review_required?: boolean
+          method_customizations?: Json
+          method_id?: string | null
+          phase?: string | null
           plan_data?: Json
           protein_g?: number | null
           start_date?: string | null
@@ -532,6 +613,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diet_plans_method_id_fkey"
+            columns: ["method_id"]
+            isOneToOne: false
+            referencedRelation: "diet_methods"
             referencedColumns: ["id"]
           },
         ]
