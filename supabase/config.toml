@@ -1,1 +1,13 @@
 project_id = "joqybinzigwnqmdrylmg"
+
+[functions.ai-diet-plan]
+verify_jwt = true
+
+[functions.ai-recipe]
+verify_jwt = true
+
+[functions.ai-blog-draft]
+verify_jwt = true
+
+[functions.public-submit]
+verify_jwt = false
