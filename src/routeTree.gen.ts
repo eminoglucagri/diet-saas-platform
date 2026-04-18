@@ -29,11 +29,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as PanelIndexRouteImport } from './routes/panel.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as PanelTariflerRouteImport } from './routes/panel.tarifler'
 import { Route as PanelSohbetRouteImport } from './routes/panel.sohbet'
 import { Route as PanelProfilRouteImport } from './routes/panel.profil'
 import { Route as PanelOlcumlerRouteImport } from './routes/panel.olcumler'
 import { Route as PanelHedeflerRouteImport } from './routes/panel.hedefler'
 import { Route as PanelGunlukRouteImport } from './routes/panel.gunluk'
+import { Route as PanelAsistanRouteImport } from './routes/panel.asistan'
 import { Route as KategoriSlugRouteImport } from './routes/kategori.$slug'
 import { Route as HesaplayicilarMakroRouteImport } from './routes/hesaplayicilar.makro'
 import { Route as HesaplayicilarKaloriRouteImport } from './routes/hesaplayicilar.kalori'
@@ -160,6 +162,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const PanelTariflerRoute = PanelTariflerRouteImport.update({
+  id: '/tarifler',
+  path: '/tarifler',
+  getParentRoute: () => PanelRoute,
+} as any)
 const PanelSohbetRoute = PanelSohbetRouteImport.update({
   id: '/sohbet',
   path: '/sohbet',
@@ -183,6 +190,11 @@ const PanelHedeflerRoute = PanelHedeflerRouteImport.update({
 const PanelGunlukRoute = PanelGunlukRouteImport.update({
   id: '/gunluk',
   path: '/gunluk',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelAsistanRoute = PanelAsistanRouteImport.update({
+  id: '/asistan',
+  path: '/asistan',
   getParentRoute: () => PanelRoute,
 } as any)
 const KategoriSlugRoute = KategoriSlugRouteImport.update({
@@ -338,11 +350,13 @@ export interface FileRoutesByFullPath {
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
+  '/panel/asistan': typeof PanelAsistanRoute
   '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
   '/panel/profil': typeof PanelProfilRoute
   '/panel/sohbet': typeof PanelSohbetRoute
+  '/panel/tarifler': typeof PanelTariflerRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -388,11 +402,13 @@ export interface FileRoutesByTo {
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
+  '/panel/asistan': typeof PanelAsistanRoute
   '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
   '/panel/profil': typeof PanelProfilRoute
   '/panel/sohbet': typeof PanelSohbetRoute
+  '/panel/tarifler': typeof PanelTariflerRoute
   '/admin': typeof AdminIndexRoute
   '/panel': typeof PanelIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
@@ -441,11 +457,13 @@ export interface FileRoutesById {
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
+  '/panel/asistan': typeof PanelAsistanRoute
   '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
   '/panel/profil': typeof PanelProfilRoute
   '/panel/sohbet': typeof PanelSohbetRoute
+  '/panel/tarifler': typeof PanelTariflerRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -495,11 +513,13 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
+    | '/panel/asistan'
     | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
     | '/panel/profil'
     | '/panel/sohbet'
+    | '/panel/tarifler'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -545,11 +565,13 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
+    | '/panel/asistan'
     | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
     | '/panel/profil'
     | '/panel/sohbet'
+    | '/panel/tarifler'
     | '/admin'
     | '/panel'
     | '/superadmin'
@@ -597,11 +619,13 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
+    | '/panel/asistan'
     | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
     | '/panel/profil'
     | '/panel/sohbet'
+    | '/panel/tarifler'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -788,6 +812,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/panel/tarifler': {
+      id: '/panel/tarifler'
+      path: '/tarifler'
+      fullPath: '/panel/tarifler'
+      preLoaderRoute: typeof PanelTariflerRouteImport
+      parentRoute: typeof PanelRoute
+    }
     '/panel/sohbet': {
       id: '/panel/sohbet'
       path: '/sohbet'
@@ -821,6 +852,13 @@ declare module '@tanstack/react-router' {
       path: '/gunluk'
       fullPath: '/panel/gunluk'
       preLoaderRoute: typeof PanelGunlukRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/panel/asistan': {
+      id: '/panel/asistan'
+      path: '/asistan'
+      fullPath: '/panel/asistan'
+      preLoaderRoute: typeof PanelAsistanRouteImport
       parentRoute: typeof PanelRoute
     }
     '/kategori/$slug': {
@@ -1074,22 +1112,26 @@ const HesaplayicilarRouteWithChildren = HesaplayicilarRoute._addFileChildren(
 )
 
 interface PanelRouteChildren {
+  PanelAsistanRoute: typeof PanelAsistanRoute
   PanelGunlukRoute: typeof PanelGunlukRoute
   PanelHedeflerRoute: typeof PanelHedeflerRoute
   PanelOlcumlerRoute: typeof PanelOlcumlerRoute
   PanelProfilRoute: typeof PanelProfilRoute
   PanelSohbetRoute: typeof PanelSohbetRoute
+  PanelTariflerRoute: typeof PanelTariflerRoute
   PanelIndexRoute: typeof PanelIndexRoute
   PanelPlanIdRoute: typeof PanelPlanIdRoute
   PanelPlanIndexRoute: typeof PanelPlanIndexRoute
 }
 
 const PanelRouteChildren: PanelRouteChildren = {
+  PanelAsistanRoute: PanelAsistanRoute,
   PanelGunlukRoute: PanelGunlukRoute,
   PanelHedeflerRoute: PanelHedeflerRoute,
   PanelOlcumlerRoute: PanelOlcumlerRoute,
   PanelProfilRoute: PanelProfilRoute,
   PanelSohbetRoute: PanelSohbetRoute,
+  PanelTariflerRoute: PanelTariflerRoute,
   PanelIndexRoute: PanelIndexRoute,
   PanelPlanIdRoute: PanelPlanIdRoute,
   PanelPlanIndexRoute: PanelPlanIndexRoute,
