@@ -33,10 +33,13 @@ import { Route as HesaplayicilarBmrRouteImport } from './routes/hesaplayicilar.b
 import { Route as HesaplayicilarBkiRouteImport } from './routes/hesaplayicilar.bki'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AdminTariflerIndexRouteImport } from './routes/admin.tarifler.index'
+import { Route as AdminSertifikalarIndexRouteImport } from './routes/admin.sertifikalar.index'
 import { Route as AdminRandevularIndexRouteImport } from './routes/admin.randevular.index'
+import { Route as AdminLeadlerIndexRouteImport } from './routes/admin.leadler.index'
 import { Route as AdminDiyetPlanlariIndexRouteImport } from './routes/admin.diyet-planlari.index'
 import { Route as AdminDanisanlarIndexRouteImport } from './routes/admin.danisanlar.index'
 import { Route as AdminBlogIndexRouteImport } from './routes/admin.blog.index'
+import { Route as AdminBasariHikayeleriIndexRouteImport } from './routes/admin.basari-hikayeleri.index'
 import { Route as AdminAyarlarIndexRouteImport } from './routes/admin.ayarlar.index'
 import { Route as AdminDiyetPlanlariYeniRouteImport } from './routes/admin.diyet-planlari.yeni'
 import { Route as AdminDiyetPlanlariIdRouteImport } from './routes/admin.diyet-planlari.$id'
@@ -165,9 +168,19 @@ const AdminTariflerIndexRoute = AdminTariflerIndexRouteImport.update({
   path: '/tarifler/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSertifikalarIndexRoute = AdminSertifikalarIndexRouteImport.update({
+  id: '/sertifikalar/',
+  path: '/sertifikalar/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminRandevularIndexRoute = AdminRandevularIndexRouteImport.update({
   id: '/randevular/',
   path: '/randevular/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLeadlerIndexRoute = AdminLeadlerIndexRouteImport.update({
+  id: '/leadler/',
+  path: '/leadler/',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminDiyetPlanlariIndexRoute = AdminDiyetPlanlariIndexRouteImport.update({
@@ -185,6 +198,12 @@ const AdminBlogIndexRoute = AdminBlogIndexRouteImport.update({
   path: '/blog/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBasariHikayeleriIndexRoute =
+  AdminBasariHikayeleriIndexRouteImport.update({
+    id: '/basari-hikayeleri/',
+    path: '/basari-hikayeleri/',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const AdminAyarlarIndexRoute = AdminAyarlarIndexRouteImport.update({
   id: '/ayarlar/',
   path: '/ayarlar/',
@@ -252,10 +271,13 @@ export interface FileRoutesByFullPath {
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
   '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
+  '/admin/basari-hikayeleri/': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/danisanlar/': typeof AdminDanisanlarIndexRoute
   '/admin/diyet-planlari/': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/leadler/': typeof AdminLeadlerIndexRoute
   '/admin/randevular/': typeof AdminRandevularIndexRoute
+  '/admin/sertifikalar/': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
 }
 export interface FileRoutesByTo {
@@ -288,10 +310,13 @@ export interface FileRoutesByTo {
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
   '/admin/ayarlar': typeof AdminAyarlarIndexRoute
+  '/admin/basari-hikayeleri': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog': typeof AdminBlogIndexRoute
   '/admin/danisanlar': typeof AdminDanisanlarIndexRoute
   '/admin/diyet-planlari': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/leadler': typeof AdminLeadlerIndexRoute
   '/admin/randevular': typeof AdminRandevularIndexRoute
+  '/admin/sertifikalar': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler': typeof AdminTariflerIndexRoute
 }
 export interface FileRoutesById {
@@ -326,10 +351,13 @@ export interface FileRoutesById {
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
   '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
+  '/admin/basari-hikayeleri/': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/danisanlar/': typeof AdminDanisanlarIndexRoute
   '/admin/diyet-planlari/': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/leadler/': typeof AdminLeadlerIndexRoute
   '/admin/randevular/': typeof AdminRandevularIndexRoute
+  '/admin/sertifikalar/': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
 }
 export interface FileRouteTypes {
@@ -365,10 +393,13 @@ export interface FileRouteTypes {
     | '/admin/diyet-planlari/$id'
     | '/admin/diyet-planlari/yeni'
     | '/admin/ayarlar/'
+    | '/admin/basari-hikayeleri/'
     | '/admin/blog/'
     | '/admin/danisanlar/'
     | '/admin/diyet-planlari/'
+    | '/admin/leadler/'
     | '/admin/randevular/'
+    | '/admin/sertifikalar/'
     | '/admin/tarifler/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -401,10 +432,13 @@ export interface FileRouteTypes {
     | '/admin/diyet-planlari/$id'
     | '/admin/diyet-planlari/yeni'
     | '/admin/ayarlar'
+    | '/admin/basari-hikayeleri'
     | '/admin/blog'
     | '/admin/danisanlar'
     | '/admin/diyet-planlari'
+    | '/admin/leadler'
     | '/admin/randevular'
+    | '/admin/sertifikalar'
     | '/admin/tarifler'
   id:
     | '__root__'
@@ -438,10 +472,13 @@ export interface FileRouteTypes {
     | '/admin/diyet-planlari/$id'
     | '/admin/diyet-planlari/yeni'
     | '/admin/ayarlar/'
+    | '/admin/basari-hikayeleri/'
     | '/admin/blog/'
     | '/admin/danisanlar/'
     | '/admin/diyet-planlari/'
+    | '/admin/leadler/'
     | '/admin/randevular/'
+    | '/admin/sertifikalar/'
     | '/admin/tarifler/'
   fileRoutesById: FileRoutesById
 }
@@ -634,11 +671,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTariflerIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/sertifikalar/': {
+      id: '/admin/sertifikalar/'
+      path: '/sertifikalar'
+      fullPath: '/admin/sertifikalar/'
+      preLoaderRoute: typeof AdminSertifikalarIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/randevular/': {
       id: '/admin/randevular/'
       path: '/randevular'
       fullPath: '/admin/randevular/'
       preLoaderRoute: typeof AdminRandevularIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/leadler/': {
+      id: '/admin/leadler/'
+      path: '/leadler'
+      fullPath: '/admin/leadler/'
+      preLoaderRoute: typeof AdminLeadlerIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/diyet-planlari/': {
@@ -660,6 +711,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/admin/blog/'
       preLoaderRoute: typeof AdminBlogIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/basari-hikayeleri/': {
+      id: '/admin/basari-hikayeleri/'
+      path: '/basari-hikayeleri'
+      fullPath: '/admin/basari-hikayeleri/'
+      preLoaderRoute: typeof AdminBasariHikayeleriIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/ayarlar/': {
@@ -723,10 +781,13 @@ interface AdminRouteChildren {
   AdminDiyetPlanlariIdRoute: typeof AdminDiyetPlanlariIdRoute
   AdminDiyetPlanlariYeniRoute: typeof AdminDiyetPlanlariYeniRoute
   AdminAyarlarIndexRoute: typeof AdminAyarlarIndexRoute
+  AdminBasariHikayeleriIndexRoute: typeof AdminBasariHikayeleriIndexRoute
   AdminBlogIndexRoute: typeof AdminBlogIndexRoute
   AdminDanisanlarIndexRoute: typeof AdminDanisanlarIndexRoute
   AdminDiyetPlanlariIndexRoute: typeof AdminDiyetPlanlariIndexRoute
+  AdminLeadlerIndexRoute: typeof AdminLeadlerIndexRoute
   AdminRandevularIndexRoute: typeof AdminRandevularIndexRoute
+  AdminSertifikalarIndexRoute: typeof AdminSertifikalarIndexRoute
   AdminTariflerIndexRoute: typeof AdminTariflerIndexRoute
 }
 
@@ -739,10 +800,13 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDiyetPlanlariIdRoute: AdminDiyetPlanlariIdRoute,
   AdminDiyetPlanlariYeniRoute: AdminDiyetPlanlariYeniRoute,
   AdminAyarlarIndexRoute: AdminAyarlarIndexRoute,
+  AdminBasariHikayeleriIndexRoute: AdminBasariHikayeleriIndexRoute,
   AdminBlogIndexRoute: AdminBlogIndexRoute,
   AdminDanisanlarIndexRoute: AdminDanisanlarIndexRoute,
   AdminDiyetPlanlariIndexRoute: AdminDiyetPlanlariIndexRoute,
+  AdminLeadlerIndexRoute: AdminLeadlerIndexRoute,
   AdminRandevularIndexRoute: AdminRandevularIndexRoute,
+  AdminSertifikalarIndexRoute: AdminSertifikalarIndexRoute,
   AdminTariflerIndexRoute: AdminTariflerIndexRoute,
 }
 
