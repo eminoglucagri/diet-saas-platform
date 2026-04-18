@@ -44,6 +44,25 @@ export async function getCurrentSubscription(): Promise<PushSubscription | null>
   return await reg.pushManager.getSubscription();
 }
 
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(
+      () => reject(new Error(`${label} zaman aşımına uğradı (${ms}ms)`)),
+      ms,
+    );
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
 export async function subscribePush(userId: string): Promise<PushSubscription | null> {
   console.log("[push] subscribe start", { userId, ua: navigator.userAgent });
 
@@ -52,13 +71,24 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
     throw new Error("Push notifications bu cihazda desteklenmiyor.");
   }
 
-  let permission: NotificationPermission;
-  try {
-    permission = await Notification.requestPermission();
-    console.log("[push] permission result:", permission);
-  } catch (err) {
-    console.error("[push] requestPermission threw", err);
-    throw new Error("İzin isteği başarısız: " + (err as Error).message);
+  // iOS Safari bazen requestPermission'ı resolve etmiyor — mevcut izni önce kontrol et
+  let permission: NotificationPermission = Notification.permission;
+  console.log("[push] current permission:", permission);
+
+  if (permission === "default") {
+    try {
+      permission = await withTimeout(
+        Notification.requestPermission(),
+        15000,
+        "İzin isteği",
+      );
+      console.log("[push] permission result:", permission);
+    } catch (err) {
+      console.error("[push] requestPermission threw/timed out", err);
+      throw new Error(
+        "İzin isteği yanıtlanmadı. Sayfayı yenileyip tekrar deneyin. Eğer izin verdiyseniz tekrar 'Bildirimleri aç' butonuna basın.",
+      );
+    }
   }
   if (permission !== "granted") {
     throw new Error("Bildirim izni verilmedi (durum: " + permission + ").");
@@ -66,7 +96,7 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
 
   let reg: ServiceWorkerRegistration;
   try {
-    reg = await navigator.serviceWorker.ready;
+    reg = await withTimeout(navigator.serviceWorker.ready, 10000, "Service worker");
     console.log("[push] sw ready, scope:", reg.scope);
   } catch (err) {
     console.error("[push] sw ready failed", err);
@@ -78,10 +108,14 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
 
   if (!sub) {
     try {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
-      });
+      sub = await withTimeout(
+        reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+        }),
+        20000,
+        "Push aboneliği",
+      );
       console.log("[push] subscribed, endpoint:", sub.endpoint.slice(0, 60));
     } catch (err) {
       console.error("[push] pushManager.subscribe failed", err);
@@ -94,16 +128,20 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
   const auth = arrayBufferToBase64(sub.getKey("auth"));
   console.log("[push] keys ready", { p256dhLen: p256dh.length, authLen: auth.length });
 
-  const { error } = await supabase.from("push_subscriptions").upsert(
-    {
-      user_id: userId,
-      endpoint: sub.endpoint,
-      p256dh,
-      auth,
-      user_agent: navigator.userAgent.slice(0, 500),
-      last_used_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,endpoint" },
+  const { error } = await withTimeout(
+    supabase.from("push_subscriptions").upsert(
+      {
+        user_id: userId,
+        endpoint: sub.endpoint,
+        p256dh,
+        auth,
+        user_agent: navigator.userAgent.slice(0, 500),
+        last_used_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,endpoint" },
+    ),
+    10000,
+    "Veritabanı kaydı",
   );
   if (error) {
     console.error("[push] supabase upsert failed", error);
