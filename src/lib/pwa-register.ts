@@ -2,10 +2,9 @@
 //
 // Rules:
 // - Never register inside an iframe (Lovable preview).
-// - Never register on a Lovable preview host.
-// - Aggressively unregister any old SW in those contexts so stale builds don't take over.
-// - In production (published domain), register with `prompt` strategy and toast the user
-//   when a new version is ready.
+// - Never register on a Lovable PREVIEW host (id-preview-- / lovableproject.com).
+// - DO register on the published app (*.lovable.app) and custom domains.
+// - Aggressively unregister any old SW in iframe/preview so stale builds don't take over.
 import { toast } from "sonner";
 
 function inIframe(): boolean {
@@ -19,11 +18,13 @@ function inIframe(): boolean {
 function isPreviewHost(): boolean {
   if (typeof window === "undefined") return false;
   const h = window.location.hostname;
+  // Yalnızca gerçek preview/editor host'ları:
   return (
     h.includes("id-preview--") ||
-    h.includes("lovableproject.com") ||
-    h.includes("lovable.app") === false && h.endsWith(".lovable.dev")
+    h.endsWith(".lovableproject.com") ||
+    h.endsWith(".lovable.dev")
   );
+  // NOT: *.lovable.app (yayınlanmış uygulama) ve custom domain'ler PWA için uygun.
 }
 
 async function unregisterAll() {
@@ -51,11 +52,8 @@ export function registerPwa() {
   }
 
   // Production registration via vite-plugin-pwa's virtual module.
-  // Dynamic import so the virtual module isn't required at build time on non-PWA builds.
   void (async () => {
     try {
-      // Hide the specifier from Vite's static import analysis — the virtual
-      // module only exists in production builds where vite-plugin-pwa runs.
       const mod = "virtual:pwa-" + "register";
       const { registerSW } = (await import(/* @vite-ignore */ mod)) as {
         registerSW: (opts: {
@@ -78,9 +76,7 @@ export function registerPwa() {
           });
         },
         onOfflineReady() {
-          toast.success("Çevrimdışı kullanıma hazır", {
-            description: "İnternet olmasa bile temel özellikler çalışır.",
-          });
+          console.log("[pwa] offline ready");
         },
         onRegisterError(error: unknown) {
           console.warn("[pwa] register error", error);

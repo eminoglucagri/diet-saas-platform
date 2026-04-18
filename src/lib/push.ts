@@ -126,13 +126,26 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
     throw new Error("Push notifications bu cihazda desteklenmiyor.");
   }
 
-  // Service worker GERÇEKTEN kayıtlı mı kontrol et — yoksa subscribe sessizce takılır
-  const existingReg = await navigator.serviceWorker.getRegistration();
+  // Service worker GERÇEKTEN kayıtlı mı kontrol et — yoksa subscribe sessizce takılır.
+  // Kayıt yarış halindeyse 8 saniyeye kadar bekle.
+  let existingReg = await navigator.serviceWorker.getRegistration();
+  if (!existingReg) {
+    console.log("[push] no SW yet, waiting up to 8s for registration...");
+    for (let i = 0; i < 16 && !existingReg; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      existingReg = await navigator.serviceWorker.getRegistration();
+    }
+  }
   console.log("[push] existing registration?", !!existingReg, existingReg?.scope);
   if (!existingReg) {
-    throw new Error(
-      "Service worker henüz kayıtlı değil. Lütfen sayfayı yenileyip birkaç saniye bekleyin, sonra tekrar deneyin. (PWA'yı ana ekrandan açtığınızdan emin olun.)",
-    );
+    // Son çare: ready'yi kısa timeout ile bekle (bazen getRegistration boş döner ama ready çözer)
+    try {
+      existingReg = await withTimeout(navigator.serviceWorker.ready, 5000, "Service worker bekleme");
+    } catch {
+      throw new Error(
+        "Service worker henüz hazır değil. Lütfen sayfayı yenileyip 5-10 saniye bekleyin ve tekrar deneyin. (Uygulamayı ana ekran kısayolundan açtığınızdan emin olun.)",
+      );
+    }
   }
 
   let permission: NotificationPermission = Notification.permission;
