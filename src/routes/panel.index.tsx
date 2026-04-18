@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Calendar, Sparkles, Droplet, Target, Award, LogOut, Plus, Minus } from "lucide-react";
+import { Calendar, Sparkles, Droplet, Target, Award, LogOut, Plus, Minus, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/panel/")({
 });
 
 type Client = { id: string; full_name: string };
-type Appt = { id: string; appointment_date: string; start_time: string; type: string; status: string };
+type Appt = { id: string; appointment_date: string; start_time: string; type: string; status: string; meeting_link: string | null };
 type Plan = { id: string; title: string; daily_calorie_target: number | null; phase: string | null; method: { name: string } | { name: string }[] | null };
 type Water = { id: string; glasses: number; goal_glasses: number };
 type Goal = { id: string; title: string; status: string; start_value: number | null; target_value: number | null; unit: string | null };
@@ -35,7 +35,7 @@ function PanelHome() {
       setClient(c.data);
       const today = new Date().toISOString().slice(0, 10);
       const [a, p, w, g, b] = await Promise.all([
-        supabase.from("appointments").select("id,appointment_date,start_time,type,status").eq("client_id", c.data.id).gte("appointment_date", today).order("appointment_date").limit(3),
+        supabase.from("appointments").select("id,appointment_date,start_time,type,status,meeting_link").eq("client_id", c.data.id).gte("appointment_date", today).order("appointment_date").limit(3),
         supabase.from("diet_plans").select("id,title,daily_calorie_target,phase,method:diet_methods(name)").eq("client_id", c.data.id).eq("is_active", true).order("created_at", { ascending: false }).limit(1),
         supabase.from("water_logs").select("id,glasses,goal_glasses").eq("client_id", c.data.id).eq("log_date", today).maybeSingle(),
         supabase.from("goals").select("id,title,status,start_value,target_value,unit").eq("client_id", c.data.id).eq("status", "active").limit(3),
@@ -166,8 +166,22 @@ function PanelHome() {
               <ul className="divide-y divide-border">
                 {appts.map((a) => (
                   <li key={a.id} className="py-2.5 text-sm">
-                    <p className="font-medium">{new Date(a.appointment_date).toLocaleDateString("tr-TR")} · {a.start_time.slice(0, 5)}</p>
-                    <p className="text-xs text-muted-foreground">{a.type === "online" ? "Online" : "Yüz yüze"} · {a.status}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-medium">{new Date(a.appointment_date).toLocaleDateString("tr-TR")} · {a.start_time.slice(0, 5)}</p>
+                        <p className="text-xs text-muted-foreground">{a.type === "online" ? "Online" : "Yüz yüze"} · {a.status}</p>
+                      </div>
+                      {a.status === "confirmed" && a.type === "online" && a.meeting_link && (
+                        <a
+                          href={a.meeting_link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-brand-foreground hover:opacity-90"
+                        >
+                          <Video className="h-3.5 w-3.5" /> Katıl
+                        </a>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
