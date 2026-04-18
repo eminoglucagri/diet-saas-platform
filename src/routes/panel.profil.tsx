@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { NotificationSettings } from "@/components/pwa/NotificationSettings";
+import { PushDiagnostics } from "@/components/pwa/PushDiagnostics";
 
 export const Route = createFileRoute("/panel/profil")({
   component: Profile,
