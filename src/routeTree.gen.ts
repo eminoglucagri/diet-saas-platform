@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TariflerRouteImport } from './routes/tarifler'
 import { Route as SssRouteImport } from './routes/sss'
 import { Route as RandevuRouteImport } from './routes/randevu'
+import { Route as PanelRouteImport } from './routes/panel'
 import { Route as OnDegerlendirmeRouteImport } from './routes/on-degerlendirme'
 import { Route as KvkkRouteImport } from './routes/kvkk'
 import { Route as KayitRouteImport } from './routes/kayit'
@@ -64,6 +65,11 @@ const SssRoute = SssRouteImport.update({
 const RandevuRoute = RandevuRouteImport.update({
   id: '/randevu',
   path: '/randevu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PanelRoute = PanelRouteImport.update({
+  id: '/panel',
+  path: '/panel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnDegerlendirmeRoute = OnDegerlendirmeRouteImport.update({
@@ -137,9 +143,9 @@ const SuperadminIndexRoute = SuperadminIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const PanelIndexRoute = PanelIndexRouteImport.update({
-  id: '/panel/',
-  path: '/panel/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => PanelRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
@@ -272,6 +278,7 @@ export interface FileRoutesByFullPath {
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
+  '/panel': typeof PanelRouteWithChildren
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
@@ -358,6 +365,7 @@ export interface FileRoutesById {
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
+  '/panel': typeof PanelRouteWithChildren
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
@@ -403,6 +411,7 @@ export interface FileRouteTypes {
     | '/kayit'
     | '/kvkk'
     | '/on-degerlendirme'
+    | '/panel'
     | '/randevu'
     | '/sss'
     | '/tarifler'
@@ -488,6 +497,7 @@ export interface FileRouteTypes {
     | '/kayit'
     | '/kvkk'
     | '/on-degerlendirme'
+    | '/panel'
     | '/randevu'
     | '/sss'
     | '/tarifler'
@@ -532,11 +542,11 @@ export interface RootRouteChildren {
   KayitRoute: typeof KayitRoute
   KvkkRoute: typeof KvkkRoute
   OnDegerlendirmeRoute: typeof OnDegerlendirmeRoute
+  PanelRoute: typeof PanelRouteWithChildren
   RandevuRoute: typeof RandevuRoute
   SssRoute: typeof SssRoute
   TariflerRoute: typeof TariflerRoute
   KategoriSlugRoute: typeof KategoriSlugRoute
-  PanelIndexRoute: typeof PanelIndexRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
@@ -561,6 +571,13 @@ declare module '@tanstack/react-router' {
       path: '/randevu'
       fullPath: '/randevu'
       preLoaderRoute: typeof RandevuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/panel': {
+      id: '/panel'
+      path: '/panel'
+      fullPath: '/panel'
+      preLoaderRoute: typeof PanelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/on-degerlendirme': {
@@ -663,10 +680,10 @@ declare module '@tanstack/react-router' {
     }
     '/panel/': {
       id: '/panel/'
-      path: '/panel'
+      path: '/'
       fullPath: '/panel/'
       preLoaderRoute: typeof PanelIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof PanelRoute
     }
     '/admin/': {
       id: '/admin/'
@@ -902,6 +919,16 @@ const HesaplayicilarRouteWithChildren = HesaplayicilarRoute._addFileChildren(
   HesaplayicilarRouteChildren,
 )
 
+interface PanelRouteChildren {
+  PanelIndexRoute: typeof PanelIndexRoute
+}
+
+const PanelRouteChildren: PanelRouteChildren = {
+  PanelIndexRoute: PanelIndexRoute,
+}
+
+const PanelRouteWithChildren = PanelRoute._addFileChildren(PanelRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
@@ -916,11 +943,11 @@ const rootRouteChildren: RootRouteChildren = {
   KayitRoute: KayitRoute,
   KvkkRoute: KvkkRoute,
   OnDegerlendirmeRoute: OnDegerlendirmeRoute,
+  PanelRoute: PanelRouteWithChildren,
   RandevuRoute: RandevuRoute,
   SssRoute: SssRoute,
   TariflerRoute: TariflerRoute,
   KategoriSlugRoute: KategoriSlugRoute,
-  PanelIndexRoute: PanelIndexRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
 }
 export const routeTree = rootRouteImport
