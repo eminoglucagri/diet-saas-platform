@@ -11,6 +11,9 @@ import {
   Leaf,
   LogOut,
   ShieldCheck,
+  Inbox,
+  Award,
+  Heart,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useSiteSettings } from "@/hooks/use-site-settings";
@@ -25,11 +28,14 @@ export const Route = createFileRoute("/admin")({
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean };
 const nav: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { to: "/admin/leadler", label: "Lead'ler", icon: Inbox },
   { to: "/admin/danisanlar", label: "Danışanlar", icon: Users },
   { to: "/admin/randevular", label: "Randevular", icon: CalendarDays },
   { to: "/admin/diyet-planlari", label: "AI Diyet Planı", icon: Sparkles },
   { to: "/admin/tarifler", label: "Tarifler", icon: ChefHat },
   { to: "/admin/blog", label: "Blog", icon: FileText },
+  { to: "/admin/basari-hikayeleri", label: "Başarı Hikayeleri", icon: Heart },
+  { to: "/admin/sertifikalar", label: "Sertifikalar", icon: Award },
   { to: "/admin/ayarlar", label: "Site Ayarları", icon: SettingsIcon },
 ];
 

@@ -118,10 +118,10 @@ function StoriesAdmin() {
                   {s.consent_granted ? (
                     <span className="rounded-full bg-brand/10 px-2 py-1 text-brand">KVKK ✓</span>
                   ) : (
-                    <span className="rounded-full bg-amber-100 px-2 py-1 text-amber-700">KVKK gerekli</span>
+                    <span className="rounded-full bg-muted px-2 py-1 text-muted-foreground">KVKK gerekli</span>
                   )}
                   {s.is_published ? (
-                    <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-700">Yayında</span>
+                    <span className="rounded-full bg-brand px-2 py-1 text-brand-foreground">Yayında</span>
                   ) : (
                     <span className="rounded-full bg-muted px-2 py-1 text-muted-foreground">Taslak</span>
                   )}
