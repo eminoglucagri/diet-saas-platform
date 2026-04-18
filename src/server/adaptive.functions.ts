@@ -626,8 +626,16 @@ export const getEngagementSeries = createServerFn({ method: "POST" })
       .order("summary_date", { ascending: true });
 
     // Build full date series with gaps as "no_data"
-    const map = new Map<string, (typeof rows)[number]>();
-    (rows ?? []).forEach((r) => map.set(r.summary_date, r));
+    type Row = {
+      summary_date: string;
+      engagement_status: string;
+      compliance_pct: number | null;
+      deviation_kcal: number | null;
+      meals_logged: number;
+      meals_total: number;
+    };
+    const map = new Map<string, Row>();
+    (rows ?? []).forEach((r) => map.set(r.summary_date, r as Row));
 
     const series: Array<{
       date: string;
