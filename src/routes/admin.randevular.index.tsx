@@ -90,8 +90,11 @@ function AppointmentsPage() {
     if (error) { toast.error(error.message); return; }
 
     if (status === "confirmed" && appt?.client_id) {
-      await notifyClient(appt, meeting_link ?? appt.meeting_link ?? null);
+      await notifyClient(appt, meeting_link ?? appt.meeting_link ?? null, "confirmed");
       toast.success(meeting_link ? "Onaylandı, link oluşturuldu, danışana mesaj gitti" : "Onaylandı, danışana mesaj gitti");
+    } else if (status === "cancelled" && appt?.client_id) {
+      await notifyClient(appt, null, "cancelled");
+      toast.success("İptal edildi, danışana bildirildi");
     } else if (status === "completed" && appt?.client_id) {
       // Open session note dialog
       setNoteFor(appt);
