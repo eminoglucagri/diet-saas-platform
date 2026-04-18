@@ -200,7 +200,7 @@ function BugunPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <PauseCircle className="h-5 w-5 text-amber-500" /> Planın duraklatıldı
+              <PauseCircle className="h-5 w-5 text-muted-foreground" /> Planın duraklatıldı
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-muted-foreground">
@@ -250,7 +250,7 @@ function BugunPage() {
             )}
             {summary?.streak_day_number ? (
               <Badge variant="secondary" className="gap-1">
-                <Flame className="h-3 w-3 text-orange-500" /> {summary.streak_day_number} gün streak
+                <Flame className="h-3 w-3" /> {summary.streak_day_number} gün streak
               </Badge>
             ) : null}
             {plan.adaptive_enabled && (
@@ -360,7 +360,7 @@ function MealCard({
   const statusBadge = (() => {
     switch (meal.status) {
       case "completed":
-        return <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600"><CheckCircle2 className="h-3 w-3" /> Uydun</Badge>;
+        return <Badge className="gap-1"><CheckCircle2 className="h-3 w-3" /> Uydun</Badge>;
       case "deviated":
         return <Badge variant="secondary" className="gap-1"><AlertCircle className="h-3 w-3" /> Farklı yedin</Badge>;
       case "skipped":
@@ -379,7 +379,7 @@ function MealCard({
               <h3 className="font-semibold">{MEAL_LABELS[meal.meal_type] ?? meal.meal_type}</h3>
               {statusBadge}
               {meal.adapted && (
-                <Badge variant="outline" className="gap-1 border-blue-500 text-blue-700">
+                <Badge variant="outline" className="gap-1">
                   <Sparkles className="h-3 w-3" /> {meal.adapted_from_kcal ?? "?"}→{meal.planned_kcal} kcal
                 </Badge>
               )}
@@ -394,7 +394,7 @@ function MealCard({
               {meal.planned_fat_g != null && <span>Y {meal.planned_fat_g}g</span>}
             </div>
             {meal.adapted && meal.adaptation_reason && (
-              <p className="mt-2 text-xs text-blue-700">{meal.adaptation_reason}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{meal.adaptation_reason}</p>
             )}
           </div>
         </div>
