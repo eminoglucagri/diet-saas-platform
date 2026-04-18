@@ -104,6 +104,7 @@ export const Route = createFileRoute("/hooks/weekly-adaptation")({
             sender_id: systemSenderId,
             sender_role: "dietitian",
             content: summary,
+            attachment_type: "system_summary",
           });
         }
 
