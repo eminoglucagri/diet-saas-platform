@@ -33,6 +33,7 @@ import { Route as PanelSohbetRouteImport } from './routes/panel.sohbet'
 import { Route as PanelProfilRouteImport } from './routes/panel.profil'
 import { Route as PanelOlcumlerRouteImport } from './routes/panel.olcumler'
 import { Route as PanelHedeflerRouteImport } from './routes/panel.hedefler'
+import { Route as PanelGunlukRouteImport } from './routes/panel.gunluk'
 import { Route as KategoriSlugRouteImport } from './routes/kategori.$slug'
 import { Route as HesaplayicilarMakroRouteImport } from './routes/hesaplayicilar.makro'
 import { Route as HesaplayicilarKaloriRouteImport } from './routes/hesaplayicilar.kalori'
@@ -40,6 +41,7 @@ import { Route as HesaplayicilarIdealKiloRouteImport } from './routes/hesaplayic
 import { Route as HesaplayicilarBmrRouteImport } from './routes/hesaplayicilar.bmr'
 import { Route as HesaplayicilarBkiRouteImport } from './routes/hesaplayicilar.bki'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as AdminSohbetRouteImport } from './routes/admin.sohbet'
 import { Route as PanelPlanIndexRouteImport } from './routes/panel.plan.index'
 import { Route as AdminTariflerIndexRouteImport } from './routes/admin.tarifler.index'
 import { Route as AdminSertifikalarIndexRouteImport } from './routes/admin.sertifikalar.index'
@@ -178,6 +180,11 @@ const PanelHedeflerRoute = PanelHedeflerRouteImport.update({
   path: '/hedefler',
   getParentRoute: () => PanelRoute,
 } as any)
+const PanelGunlukRoute = PanelGunlukRouteImport.update({
+  id: '/gunluk',
+  path: '/gunluk',
+  getParentRoute: () => PanelRoute,
+} as any)
 const KategoriSlugRoute = KategoriSlugRouteImport.update({
   id: '/kategori/$slug',
   path: '/kategori/$slug',
@@ -212,6 +219,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => BlogRoute,
+} as any)
+const AdminSohbetRoute = AdminSohbetRouteImport.update({
+  id: '/sohbet',
+  path: '/sohbet',
+  getParentRoute: () => AdminRoute,
 } as any)
 const PanelPlanIndexRoute = PanelPlanIndexRouteImport.update({
   id: '/plan/',
@@ -318,6 +330,7 @@ export interface FileRoutesByFullPath {
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
+  '/admin/sohbet': typeof AdminSohbetRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
   '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
@@ -325,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
+  '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
   '/panel/profil': typeof PanelProfilRoute
@@ -366,6 +380,7 @@ export interface FileRoutesByTo {
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
+  '/admin/sohbet': typeof AdminSohbetRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
   '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
@@ -373,6 +388,7 @@ export interface FileRoutesByTo {
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
+  '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
   '/panel/profil': typeof PanelProfilRoute
@@ -417,6 +433,7 @@ export interface FileRoutesById {
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
+  '/admin/sohbet': typeof AdminSohbetRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
   '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
@@ -424,6 +441,7 @@ export interface FileRoutesById {
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
+  '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
   '/panel/profil': typeof PanelProfilRoute
@@ -469,6 +487,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sss'
     | '/tarifler'
+    | '/admin/sohbet'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
     | '/hesaplayicilar/bmr'
@@ -476,6 +495,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
+    | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
     | '/panel/profil'
@@ -517,6 +537,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sss'
     | '/tarifler'
+    | '/admin/sohbet'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
     | '/hesaplayicilar/bmr'
@@ -524,6 +545,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
+    | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
     | '/panel/profil'
@@ -567,6 +589,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sss'
     | '/tarifler'
+    | '/admin/sohbet'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
     | '/hesaplayicilar/bmr'
@@ -574,6 +597,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
+    | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
     | '/panel/profil'
@@ -792,6 +816,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelHedeflerRouteImport
       parentRoute: typeof PanelRoute
     }
+    '/panel/gunluk': {
+      id: '/panel/gunluk'
+      path: '/gunluk'
+      fullPath: '/panel/gunluk'
+      preLoaderRoute: typeof PanelGunlukRouteImport
+      parentRoute: typeof PanelRoute
+    }
     '/kategori/$slug': {
       id: '/kategori/$slug'
       path: '/kategori/$slug'
@@ -840,6 +871,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
+    }
+    '/admin/sohbet': {
+      id: '/admin/sohbet'
+      path: '/sohbet'
+      fullPath: '/admin/sohbet'
+      preLoaderRoute: typeof AdminSohbetRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/panel/plan/': {
       id: '/panel/plan/'
@@ -964,6 +1002,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminSohbetRoute: typeof AdminSohbetRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminBlogIdRoute: typeof AdminBlogIdRoute
   AdminBlogYeniRoute: typeof AdminBlogYeniRoute
@@ -983,6 +1022,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminSohbetRoute: AdminSohbetRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminBlogIdRoute: AdminBlogIdRoute,
   AdminBlogYeniRoute: AdminBlogYeniRoute,
@@ -1034,6 +1074,7 @@ const HesaplayicilarRouteWithChildren = HesaplayicilarRoute._addFileChildren(
 )
 
 interface PanelRouteChildren {
+  PanelGunlukRoute: typeof PanelGunlukRoute
   PanelHedeflerRoute: typeof PanelHedeflerRoute
   PanelOlcumlerRoute: typeof PanelOlcumlerRoute
   PanelProfilRoute: typeof PanelProfilRoute
@@ -1044,6 +1085,7 @@ interface PanelRouteChildren {
 }
 
 const PanelRouteChildren: PanelRouteChildren = {
+  PanelGunlukRoute: PanelGunlukRoute,
   PanelHedeflerRoute: PanelHedeflerRoute,
   PanelOlcumlerRoute: PanelOlcumlerRoute,
   PanelProfilRoute: PanelProfilRoute,
@@ -1079,3 +1121,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

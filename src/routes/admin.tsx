@@ -14,6 +14,7 @@ import {
   Inbox,
   Award,
   Heart,
+  MessageCircle,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useSiteSettings } from "@/hooks/use-site-settings";
@@ -31,6 +32,7 @@ const nav: NavItem[] = [
   { to: "/admin/leadler", label: "Lead'ler", icon: Inbox },
   { to: "/admin/danisanlar", label: "Danışanlar", icon: Users },
   { to: "/admin/randevular", label: "Randevular", icon: CalendarDays },
+  { to: "/admin/sohbet", label: "Sohbet", icon: MessageCircle },
   { to: "/admin/diyet-planlari", label: "AI Diyet Planı", icon: Sparkles },
   { to: "/admin/tarifler", label: "Tarifler", icon: ChefHat },
   { to: "/admin/blog", label: "Blog", icon: FileText },
