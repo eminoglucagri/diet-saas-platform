@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Button } from "@/components/ui/button";
+import { ShareButton } from "@/components/pwa/ShareButton";
 import { supabase } from "@/integrations/supabase/client";
 import { siteConfig } from "@/config/site";
 
@@ -98,13 +99,19 @@ function StoriesPage() {
                     <p className="text-sm text-muted-foreground">— {s.client_display_name}</p>
                   )}
                   {s.story && <p className="mt-3 text-sm text-foreground">{s.story}</p>}
-                  <div className="mt-4 flex flex-wrap gap-3 text-xs">
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
                     {s.weight_lost_kg != null && (
                       <span className="rounded-full bg-brand/10 px-3 py-1 text-brand">−{s.weight_lost_kg} kg</span>
                     )}
                     {s.duration_weeks != null && (
                       <span className="rounded-full bg-muted px-3 py-1 text-muted-foreground">{s.duration_weeks} hafta</span>
                     )}
+                    <ShareButton
+                      title={`${s.title} — ${siteConfig.name}`}
+                      text={s.story ?? "Sürdürülebilir dönüşüm hikayesi"}
+                      label="Paylaş"
+                      className="ml-auto"
+                    />
                   </div>
                 </div>
               </article>

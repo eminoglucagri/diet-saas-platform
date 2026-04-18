@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { siteConfig } from "@/config/site";
+import { ShareButton } from "@/components/pwa/ShareButton";
 
 interface Post {
   id: string;
@@ -79,13 +80,19 @@ function PostPage() {
         <p className="mt-6 text-sm font-medium uppercase tracking-wider text-brand">{post.category}</p>
       )}
       <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{post.title}</h1>
-      <div className="mt-3 flex items-center gap-4 text-sm text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
         {post.published_at && (
           <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> {new Date(post.published_at).toLocaleDateString("tr-TR")}</span>
         )}
         {post.reading_time && (
           <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {post.reading_time} dk okuma</span>
         )}
+        <ShareButton
+          title={post.title}
+          text={post.excerpt ?? post.title}
+          label="Paylaş"
+          className="ml-auto"
+        />
       </div>
       {post.cover_image_url && (
         <img src={post.cover_image_url} alt={post.title} className="mt-8 aspect-[16/9] w-full rounded-2xl object-cover" />

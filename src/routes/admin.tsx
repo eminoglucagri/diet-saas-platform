@@ -23,6 +23,7 @@ import { useSiteSettings } from "@/hooks/use-site-settings";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { useUnreadBadge } from "@/hooks/use-unread-badge";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Yönetim Paneli" }, { name: "robots", content: "noindex" }] }),
@@ -51,6 +52,7 @@ function AdminLayout() {
   const nav_ = useNavigate();
   const loc = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useUnreadBadge();
 
   useEffect(() => {
     if (loading || !rolesLoaded) return;

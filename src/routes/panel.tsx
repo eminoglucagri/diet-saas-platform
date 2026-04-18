@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { OfflineBadge } from "@/components/pwa/OfflineBadge";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { useUnreadBadge } from "@/hooks/use-unread-badge";
 
 export const Route = createFileRoute("/panel")({
   head: () => ({ meta: [{ title: "Danışan Paneli" }, { name: "robots", content: "noindex" }] }),
@@ -28,6 +30,8 @@ function PanelLayout() {
   const nav = useNavigate();
   const loc = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useThemeColor("#10b981");
+  useUnreadBadge();
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/giris" });
@@ -43,9 +47,9 @@ function PanelLayout() {
     to === "/panel" ? loc.pathname === "/panel" : loc.pathname.startsWith(to);
 
   return (
-    <div className="min-h-screen bg-muted/30 pb-20 md:pb-0">
+    <div className="min-h-screen bg-muted/30 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
       {/* Mobile top bar (md and below) */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden">
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/95 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden">
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Menüyü aç">
@@ -122,7 +126,7 @@ function PanelLayout() {
       </div>
 
       {/* Mobile bottom tab bar (md and below) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-9">
           {tabs.map((t) => {
             const active = isActive(t.to);
