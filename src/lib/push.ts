@@ -51,22 +51,16 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
       ms,
     );
     p.then(
-      (v) => {
-        clearTimeout(t);
-        resolve(v);
-      },
-      (e) => {
-        clearTimeout(t);
-        reject(e);
-      },
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
     );
   });
 }
 
 /**
- * iOS Safari'de Notification.requestPermission() Promise'i bazen resolve olmuyor.
- * Hem callback hem Promise API'sini deneyip, yanı sıra Notification.permission'ı
- * polling ile takip edip yarış halinde çözüyoruz.
+ * iOS: Notification.requestPermission() must be called SYNCHRONOUSLY inside the
+ * user gesture. We call it as the very first thing — no awaits before it.
+ * Some iOS builds resolve the Promise oddly, so we also poll Notification.permission.
  */
 function requestPermissionRobust(timeoutMs = 30000): Promise<NotificationPermission> {
   return new Promise<NotificationPermission>((resolve, reject) => {
@@ -80,14 +74,12 @@ function requestPermissionRobust(timeoutMs = 30000): Promise<NotificationPermiss
       else resolve(p);
     };
 
-    // 1) Polling — izin değişirse hemen yakala (iOS bug için kritik)
     const initial = Notification.permission;
     const poll = setInterval(() => {
       const cur = Notification.permission;
       if (cur !== initial && cur !== "default") finish(cur);
     }, 300);
 
-    // 2) Promise + callback API — iOS bazılarında biri çalışmıyor
     try {
       const maybe = Notification.requestPermission((perm) => {
         finish(perm as NotificationPermission);
@@ -102,52 +94,81 @@ function requestPermissionRobust(timeoutMs = 30000): Promise<NotificationPermiss
       finish("error", e);
     }
 
-    // 3) Hard timeout
     const killer = setTimeout(() => {
-      // Son bir kez kontrol et — kullanıcı izin vermiş olabilir
       const cur = Notification.permission;
       if (cur !== "default") finish(cur);
       else
         finish(
           "error",
-          new Error(
-            "İzin isteği yanıt vermedi. Sayfayı yenileyip 'Bildirimleri aç' butonuna tekrar basın.",
-          ),
+          new Error("İzin isteği yanıt vermedi. Sayfayı yenileyip tekrar deneyin."),
         );
     }, timeoutMs);
   });
+}
+
+/**
+ * Get an existing SW registration, or register /sw.js on the spot.
+ * Self-healing: never returns null — either resolves with an active reg or throws.
+ */
+async function ensureServiceWorker(): Promise<ServiceWorkerRegistration> {
+  // 1) Any existing registration?
+  let reg = await navigator.serviceWorker.getRegistration();
+  if (reg) {
+    console.log("[push] existing SW reg, scope:", reg.scope);
+  } else {
+    // 2) Register directly — works even if vite-plugin-pwa boot failed
+    console.log("[push] no SW yet — registering /sw.js directly");
+    try {
+      reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      console.log("[push] /sw.js registered, scope:", reg.scope);
+    } catch (e) {
+      console.error("[push] /sw.js register failed", e);
+      throw new Error(
+        "Service worker dosyası yüklenemedi (/sw.js). Uygulamanın güncel sürümüne yükseltilmiş olduğundan emin olun.",
+      );
+    }
+  }
+
+  // 3) Wait for it to become active (max 10s)
+  if (!reg.active) {
+    console.log("[push] waiting for SW to activate...");
+    const installing = reg.installing || reg.waiting;
+    if (installing) {
+      await new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error("SW aktivasyon zaman aşımı")), 10000);
+        installing.addEventListener("statechange", () => {
+          if (installing.state === "activated") {
+            clearTimeout(t);
+            resolve();
+          }
+        });
+      });
+    } else {
+      // No installing worker but no active either — fall back to ready
+      try {
+        reg = await withTimeout(navigator.serviceWorker.ready, 10000, "Service worker ready");
+      } catch (e) {
+        console.error("[push] sw ready timeout", e);
+        throw new Error("Service worker aktif duruma geçemedi. Sayfayı yenileyip tekrar deneyin.");
+      }
+    }
+  }
+
+  console.log("[push] SW active:", !!reg.active, "scope:", reg.scope);
+  return reg;
 }
 
 export async function subscribePush(userId: string): Promise<PushSubscription | null> {
   console.log("[push] subscribe start", { userId, ua: navigator.userAgent });
 
   if (!isPushSupported()) {
-    console.warn("[push] not supported");
     throw new Error("Push notifications bu cihazda desteklenmiyor.");
   }
 
-  // Service worker GERÇEKTEN kayıtlı mı kontrol et — yoksa subscribe sessizce takılır.
-  // Kayıt yarış halindeyse 8 saniyeye kadar bekle.
-  let existingReg = await navigator.serviceWorker.getRegistration();
-  if (!existingReg) {
-    console.log("[push] no SW yet, waiting up to 8s for registration...");
-    for (let i = 0; i < 16 && !existingReg; i++) {
-      await new Promise((r) => setTimeout(r, 500));
-      existingReg = await navigator.serviceWorker.getRegistration();
-    }
-  }
-  console.log("[push] existing registration?", !!existingReg, existingReg?.scope);
-  if (!existingReg) {
-    // Son çare: ready'yi kısa timeout ile bekle (bazen getRegistration boş döner ama ready çözer)
-    try {
-      existingReg = await withTimeout(navigator.serviceWorker.ready, 5000, "Service worker bekleme");
-    } catch {
-      throw new Error(
-        "Service worker henüz hazır değil. Lütfen sayfayı yenileyip 5-10 saniye bekleyin ve tekrar deneyin. (Uygulamayı ana ekran kısayolundan açtığınızdan emin olun.)",
-      );
-    }
-  }
-
+  // ============================================================
+  // STEP 1 — Request permission FIRST (iOS user-gesture rule!)
+  // No awaits before this in the click handler path.
+  // ============================================================
   let permission: NotificationPermission = Notification.permission;
   console.log("[push] current permission:", permission);
 
@@ -164,15 +185,14 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
     throw new Error("Bildirim izni verilmedi (durum: " + permission + ").");
   }
 
-  let reg: ServiceWorkerRegistration;
-  try {
-    reg = await withTimeout(navigator.serviceWorker.ready, 10000, "Service worker");
-    console.log("[push] sw ready, scope:", reg.scope);
-  } catch (err) {
-    console.error("[push] sw ready failed", err);
-    throw new Error("Service worker hazır değil. Sayfayı yenileyip tekrar deneyin.");
-  }
+  // ============================================================
+  // STEP 2 — Ensure a service worker exists & is active
+  // ============================================================
+  const reg = await ensureServiceWorker();
 
+  // ============================================================
+  // STEP 3 — Subscribe via PushManager
+  // ============================================================
   let sub = await reg.pushManager.getSubscription();
   console.log("[push] existing subscription?", !!sub);
 
@@ -194,9 +214,11 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
     }
   }
 
+  // ============================================================
+  // STEP 4 — Persist to DB
+  // ============================================================
   const p256dh = arrayBufferToBase64(sub.getKey("p256dh"));
   const auth = arrayBufferToBase64(sub.getKey("auth"));
-  console.log("[push] keys ready", { p256dhLen: p256dh.length, authLen: auth.length });
 
   const { error } = await withTimeout(
     Promise.resolve(

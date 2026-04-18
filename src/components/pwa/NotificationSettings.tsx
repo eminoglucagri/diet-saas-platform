@@ -87,19 +87,30 @@ export function NotificationSettings({ userId }: { userId: string }) {
   }, [userId]);
 
   async function handleEnable() {
+    if (loading) return;
     setLoading(true);
+    // Hard safety: state can never stay stuck > 45s
+    const safety = setTimeout(() => {
+      console.warn("[notif-settings] safety timeout — resetting loading");
+      setLoading(false);
+      toast.error("İşlem zaman aşımına uğradı. Lütfen tekrar deneyin.");
+    }, 45000);
     try {
       await subscribePush(userId);
-      // Ensure preferences row exists
       await supabase
         .from("notification_preferences")
         .upsert({ user_id: userId, ...prefs }, { onConflict: "user_id" });
       setSubscribed(true);
       setPermission(getNotificationPermission());
       toast.success("Bildirimler açıldı");
+      // Trigger diagnostics refresh
+      window.dispatchEvent(new CustomEvent("push-diagnostics-refresh"));
     } catch (e) {
+      console.error("[notif-settings] enable failed", e);
       toast.error((e as Error).message);
+      setPermission(getNotificationPermission());
     } finally {
+      clearTimeout(safety);
       setLoading(false);
     }
   }

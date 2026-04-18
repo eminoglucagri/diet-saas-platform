@@ -79,6 +79,9 @@ export function PushDiagnostics() {
 
   useEffect(() => {
     void run();
+    const handler = () => void run();
+    window.addEventListener("push-diagnostics-refresh", handler);
+    return () => window.removeEventListener("push-diagnostics-refresh", handler);
   }, []);
 
   return (
