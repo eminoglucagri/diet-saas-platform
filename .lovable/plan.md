@@ -1,57 +1,125 @@
 
-Kullanıcı, sitede kurumsal bir diyetisyen platformunda olması gereken **kişiselleştirilmiş AI araçlarının** danışana özel diyet planı bağlamında çalışmadığını söylüyor. Şu an mevcut durum:
+Kullanıcı haklı: şu an sistem sadece "günlük kalori hedefi + AI freestyle plan" mantığında çalışıyor. Kurumsal bir diyetisyen platformunda olması gereken **bilimsel diyet metodolojileri** (Akdeniz, DASH, Ketojenik, IF, düşük FODMAP, Diyabetik mübadele, vb.) ve **diyetisyenin metodu seçip danışana özelleştirmesi** akışı yok.
 
-**Mevcut durumun analizi:**
-- `ai-assistant`, `ai-recipe-suggest`, `ai-shopping-list`, `ai-food-vision` edge fonksiyonları mevcut
-- `panel.asistan.tsx`, `panel.tarifler.tsx` gibi danışan panel sayfaları var
-- `diet_plans` tablosu danışana atanmış aktif plan tutuyor (`is_active`, `plan_data`, kalori/makro hedefleri)
-- `clients` tablosu alerjiler, sağlık durumu, hedef, tercihler içeriyor
-- Ama AI araçları çağrılırken bu plan + danışan profili **context olarak verilmiyor** → genel cevaplar üretiyor
+## Araştırma: Klinik diyetisyenlikte kullanılan ana metodlar
 
-**Sorun:** AI fonksiyonları danışanın aktif diyet planını ve profilini bilmediği için kişiselleştirilmiş öneri yapamıyor.
+**Genel sağlık / Kronik hastalık:**
+- **Akdeniz Diyeti** — kardiyovasküler, anti-inflamatuar; zeytinyağı, balık, kuruyemiş, sebze ağırlıklı
+- **DASH** — hipertansiyon; sodyum kısıtlı, potasyum/magnezyum/kalsiyum yüksek
+- **TLC (Therapeutic Lifestyle Changes)** — kolesterol; doymuş yağ <%7
+- **MIND** — Akdeniz+DASH bilişsel sağlık için
 
-## Çözüm Planı: Kişiselleştirilmiş AI Bağlamı
+**Kilo yönetimi:**
+- **Kalori Açığı (klasik)** — TDEE -%15-25
+- **Aralıklı Oruç (16:8, 18:6, 5:2, OMAD)** — yeme penceresi tabanlı
+- **Düşük Karbonhidrat / Ketojenik** — <50g karb, %70+ yağ
+- **Yüksek Protein** — 1.6-2.2 g/kg, sporcu/sarkopeni
+- **Volumetrik (Rolls)** — düşük kalori yoğunluğu, doygunluk odaklı
 
-### 1. Ortak `client-context` helper'ı (edge functions tarafı)
-`supabase/functions/_shared/client-context.ts` oluştur:
-- JWT'den `user_id` çek → `clients` tablosundan profili al
-- Aktif `diet_plans` (en son `is_active=true`) çek
-- Son 7 günün `food_logs` ve `measurements` kayıtlarını çek
-- Tek bir `ClientContext` objesi döndür: `{ profile, activePlan, recentLogs, lastMeasurement }`
-- Türkçe formatlı bir `buildContextPrompt(ctx)` üret (system prompt'a enjekte edilecek)
+**Tıbbi koşullar:**
+- **Diyabetik Mübadele Listeleri** (TDA/ADA) — karbonhidrat sayımı + değişim grupları
+- **Düşük FODMAP** — IBS; eliminasyon-yeniden tanıtma fazlı
+- **Glütensiz** — çölyak
+- **Renal (düşük protein/potasyum/fosfor)** — kronik böbrek hastalığı
+- **Gut/Düşük Pürin** — gut hastalığı
 
-### 2. AI edge functions güncellemesi
-Aşağıdaki fonksiyonlara `useClientContext: true` parametresi ekle ve system prompt'a enjekte et:
-- **`ai-assistant`**: "Danışanın aktif planı X kcal, alerjisi Y, hedefi Z" → cevaplar plana referansla
-- **`ai-recipe-suggest`**: Plan makrolarına ve alerjilere uygun tarif önerir
-- **`ai-food-vision`**: Çekilen yemek fotoğrafını **plan hedefiyle karşılaştırır** ("bugün 1200/1800 kcal, bu öğün uygun")
-- **`ai-shopping-list`**: Zaten plana göre çalışıyor, danışan tarafından da çağrılabilir hale getir
+**Özel popülasyon:**
+- **Gebelik / Emzirme** — folat, demir, +300/500 kcal
+- **Sporcu beslenmesi** — periyodizasyon, karb döngüsü
+- **Pediatrik / Geriatrik** — yaşa özel
 
-### 3. Yeni edge function: `ai-meal-swap`
-Danışan "öğle yemeğini değiştir" derse → aktif plandaki o öğünü, aynı kalori/makro aralığında, alerji uyumlu bir alternatifle değiştirir ve `diet_plans.plan_data`'yı **opsiyonel olarak güncelleme önerisi** döndürür (otomatik kaydetmez, danışan onaylar).
+## Çözüm Mimarisi
 
-### 4. Danışan paneli güncellemeleri
-- **`panel.asistan.tsx`**: Üstte "Aktif planınız: X kcal/gün" badge'i göster. Quick action butonları ekle: "Bugünün öğününü değiştir", "Alışveriş listemi oluştur", "Tarif öner".
-- **`panel.tarifler.tsx`**: "Planıma uygun tarif öner" butonu (kişiselleştirilmiş çağrı yapar).
-- **`panel.gunluk.tsx`** (food log): Fotoğraf yükledikten sonra AI yorumunda "Plan hedefinize göre bugün %X tamamlandı" göster.
-- Yeni: **`panel.plan.$id.tsx`** içinde "Bu öğünü değiştir" butonu → `ai-meal-swap` çağırır.
+### 1. Veritabanı: `diet_methods` tablosu (yeni)
+Bilimsel metod katalogu. Her metod şunları taşır:
+- `code` (akdeniz, dash, keto, if_16_8, fodmap, diyabetik_exchange, vb.)
+- `name`, `description`, `evidence_level` (A/B/C), `category` (kilo/tıbbi/genel)
+- `default_macros` (protein/karb/yağ %), `restrictions` (yasak/sınırlı yiyecekler)
+- `meal_pattern` (öğün sayısı, zamanlama önerisi)
+- `monitoring_metrics` (kilo/HbA1c/tansiyon/lipid)
+- `contraindications` (kimde kullanılmaz)
+- `ai_prompt_template` — AI'ya bu metodla plan üretirken verilecek özel sistem prompt'u
+- `educational_content` (md) — danışana gösterilecek "Bu diyet nedir?" sayfası
+- `is_active`, `display_order`
 
-### 5. Plan yokken davranış
-Eğer danışana atanmış aktif plan yoksa AI nazikçe: "Diyetisyeniniz size henüz bir plan atamamış. Genel öneriler verebilirim ama kişiselleştirilmiş planlama için diyetisyeninizle iletişime geçin." der + sohbet sayfasına link.
+Seed: yukarıdaki ~12 metod hazır gelir.
 
-## Teknik Detaylar
-- Auth: Edge function'da `Authorization` header'dan `supabase.auth.getUser()` ile user çek, sonra service role ile `clients` join'le
-- RLS zaten doğru (client own data); service role read için güvenli
-- Token tasarrufu: Context'i kısa tut (~300 token), sadece relevant alanları gönder
-- Caching: Aynı oturumda context 5 dk cache'lenebilir (in-memory map)
+### 2. `diet_plans` tablosu güncellemesi
+- `method_id uuid` (FK → diet_methods, nullable — eski planlar için)
+- `method_customizations jsonb` — diyetisyenin metoda yaptığı özelleştirmeler (örn: "haftada 2 gün hayvansal protein yok", "akşam 19:00 sonrası yemek yok")
+- `phase text` — bazı metodların fazları var (FODMAP: eliminasyon/reintroduksiyon/idame; keto: adaptasyon/idame)
+- `medical_review_required boolean` — tıbbi metodlarda doktor onayı gerekli flag'i
+
+### 3. Diyetisyen tarafı: `admin/diyet-planlari/yeni` yeniden tasarımı
+Tek "Plan Üret" butonu yerine **3 adımlı sihirbaz**:
+
+**Adım 1 — Metod Seçimi:**
+- Danışan profili (yaş, cinsiyet, sağlık durumları, alerjiler) gösterilir
+- Metod kartları listelenir, her birinde "Bu danışana uygun mu?" rozeti (AI ön değerlendirmesi: kontrendikasyon kontrolü)
+- Diyetisyen 1 ana metod seçer + opsiyonel ek modifier (örn: Akdeniz + Aralıklı Oruç)
+
+**Adım 2 — Özelleştirme:**
+- Seçilen metodun varsayılan parametreleri form olarak gelir (kalori, makro %, öğün sayısı, yasak liste)
+- Diyetisyen düzenler: özel öğün saatleri, danışana özgü kısıtlamalar, hedef metrikler
+- "Eğitim materyali" preview — danışana ne göstereceğiz
+
+**Adım 3 — Plan Üretimi:**
+- AI seçilen metod + özelleştirme + danışan profilini alır → metoda **sıkı sıkıya bağlı** plan üretir
+- Edge function `ai-diet-plan` güncellenir: artık `method` parametresi alır ve `diet_methods.ai_prompt_template`'i system prompt olarak kullanır
+- Veya: "AI olmadan boş şablon oluştur" seçeneği — diyetisyen elden doldurur
+
+### 4. Yeni edge function: `ai-method-suitability`
+Danışan profili + metod listesi alır → her metod için: uygunluk skoru (0-100), kontrendikasyon uyarıları, gerekçe döner. Diyetisyen "akıllı öneri" görür.
+
+### 5. Edge function `ai-diet-plan` güncelleme
+- `method_code` parametresi zorunlu
+- System prompt'a metod kuralları enjekte edilir (örn: keto için "günlük net karb 50g'ı geçmemeli, her öğün yağ %65+ olmalı")
+- Output validasyonu: üretilen plan metodun makro hedeflerine uyuyor mu, yasak yiyecek var mı kontrol et, uymuyorsa retry
+
+### 6. Diğer AI fonksiyonlarının metod-aware hale gelmesi
+- `client-context` helper'ı `activePlan.method` bilgisini de çeker
+- `ai-meal-swap`: sadece kalori değil, **metod kurallarına da uyumlu** alternatif önerir (FODMAP'ta yüksek-FODMAP yiyecek önermez)
+- `ai-recipe-suggest`: tarif önerirken metod filtresi uygular
+- `ai-shopping-list`: metod yasak listesi dışındaki ürünleri filtreler
+- `ai-assistant`: "siz Akdeniz diyeti uyguluyorsunuz, bu yüzden..." gibi metoda referansla cevap verir
+
+### 7. Danışan paneli: `panel/plan/$id` güncelleme
+- Üstte metod rozeti + "Bu diyet nedir?" tıklanabilir kart (eğitim içeriği)
+- Faz bilgisi (varsa): "FODMAP — Eliminasyon Fazı (Hafta 1/6)"
+- "Yasak/sınırlı yiyecekler" özet listesi
+- "Hedef metrikler" panosu (örn: DASH için tansiyon takibi sekmesi açılır)
+
+### 8. Yeni sayfa: `panel/plan/$id/metod` — eğitim sayfası
+Markdown render, "ne yiyebilirim / ne yiyemem / örnek menü" bölümleri.
+
+### 9. Admin paneli: `admin/metodlar` (opsiyonel ileri faz)
+Süper admin metod katalogunu düzenleyebilir, yeni metod ekleyebilir.
+
+## Teknik detaylar
+- AI prompt mühendisliği: Her metod için `ai_prompt_template` titizlikle yazılmalı (kurallar, örnekler, yasaklar)
+- Validasyon: AI çıktısı şemaya + metod kısıtlarına uyumlu mu zod ile doğrula
+- Eski planlar (`method_id` null olanlar) "Klasik kalori planı" olarak işaretlenir, kırılma olmaz
+- Tıbbi metodlarda (`renal`, `diyabetik`, `gebelik`) UI uyarısı: "Bu plan doktor onayı gerektirir"
 
 ## Etkilenen dosyalar
-**Yeni:** `supabase/functions/_shared/client-context.ts`, `supabase/functions/ai-meal-swap/index.ts`
-**Güncellenecek:** `ai-assistant`, `ai-recipe-suggest`, `ai-food-vision`, `ai-shopping-list` (her biri client context kullanacak), `src/routes/panel.asistan.tsx`, `src/routes/panel.tarifler.tsx`, `src/routes/panel.gunluk.tsx`, `src/routes/panel.plan.$id.tsx`
 
-## Out of scope (sonraya)
-- Gerçek zamanlı kalori sayma (sadece günlük toplam)
-- Çoklu plan versiyonlama
-- AI'nın planı **otomatik** yeniden yazması (sadece öğün swap önerir)
+**Yeni migration:** `diet_methods` tablosu + 12 seed + `diet_plans`'e 3 kolon
+**Yeni edge functions:** `ai-method-suitability`
+**Güncellenecek edge functions:** `ai-diet-plan` (method-aware), `ai-meal-swap`, `ai-recipe-suggest`, `ai-shopping-list`, `ai-assistant`, `_shared/client-context.ts`
+**Yeni route'lar:** `admin/diyet-planlari/yeni-v2.tsx` (3 adım sihirbaz), `panel/plan/$id/metod.tsx`
+**Güncellenecek route'lar:** `admin/diyet-planlari/$id.tsx`, `panel/plan/$id.tsx`, `admin/danisanlar/$id.tsx` (uygun metod önerisi widget)
 
-Onay verirsen yapacaklarım sırası: (1) shared helper, (2) 4 mevcut edge function güncelleme, (3) yeni meal-swap fonksiyonu, (4) panel UI'larında plan-aware butonlar ve badge'ler.
+## Kapsam dışı (sonraki fazlar)
+- Diyabetik mübadele listesi tam veritabanı (1500+ besin) — şimdilik AI üretir
+- FODMAP besin veritabanı entegrasyonu (Monash lisanslı)
+- Doktor rolü ve onay akışı
+- Plan A/B karşılaştırma
+- Otomatik faz geçiş (FODMAP eliminasyon → reintroduksiyon hatırlatıcısı)
+
+## Uygulama sırası (onayladığında)
+1. Migration: `diet_methods` tablosu + 12 metod seed + `diet_plans` kolonları
+2. `_shared/client-context.ts` + `ai-diet-plan` method-aware
+3. Diyetisyen 3 adım sihirbaz (`admin/diyet-planlari/yeni`)
+4. `ai-method-suitability` + akıllı öneri rozeti
+5. Diğer AI fonksiyonları metod-aware
+6. Danışan tarafı: metod rozeti, eğitim sayfası, faz UI
