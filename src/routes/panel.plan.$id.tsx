@@ -78,10 +78,13 @@ function PlanDetail() {
     (async () => {
       const { data } = await supabase
         .from("diet_plans")
-        .select("id,title,description,daily_calorie_target,protein_g,carbs_g,fat_g,plan_data")
+        .select("id,title,description,daily_calorie_target,protein_g,carbs_g,fat_g,plan_data,phase,medical_review_required,method:diet_methods(name,short_description,medical_review_required)")
         .eq("id", id)
         .maybeSingle();
-      setPlan(data as Plan | null);
+      if (data) {
+        const normalized = { ...data, method: Array.isArray(data.method) ? data.method[0] : data.method } as Plan;
+        setPlan(normalized);
+      }
       setLoading(false);
     })();
   }, [id]);
@@ -144,6 +147,26 @@ function PlanDetail() {
         </Button>
       </div>
       {plan.description && <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>}
+
+      {plan.method && (
+        <Link to="/panel/plan/$id/metod" params={{ id: plan.id }} className="mt-3 flex items-center justify-between rounded-xl border border-brand/30 bg-brand/5 p-3 hover:bg-brand/10">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-brand" />
+            <div>
+              <p className="text-sm font-medium">{plan.method.name}</p>
+              {plan.phase && <p className="text-[11px] text-muted-foreground">Faz: {plan.phase}</p>}
+            </div>
+          </div>
+          <span className="text-[11px] text-brand">Bu diyet nedir?</span>
+        </Link>
+      )}
+
+      {plan.medical_review_required && (
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <p>Bu plan tıbbi takip gerektirir. Lütfen düzenli olarak doktorunuzla görüşün.</p>
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-4 gap-2 rounded-2xl border border-border bg-card p-3 text-center text-xs">
         <div><p className="font-semibold">{plan.daily_calorie_target ?? "-"}</p><p className="text-muted-foreground">kcal</p></div>

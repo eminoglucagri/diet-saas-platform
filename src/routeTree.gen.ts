@@ -63,6 +63,7 @@ import { Route as AdminDanisanlarYeniRouteImport } from './routes/admin.danisanl
 import { Route as AdminDanisanlarIdRouteImport } from './routes/admin.danisanlar.$id'
 import { Route as AdminBlogYeniRouteImport } from './routes/admin.blog.yeni'
 import { Route as AdminBlogIdRouteImport } from './routes/admin.blog.$id'
+import { Route as PanelPlanIdMetodRouteImport } from './routes/panel.plan.$id.metod'
 
 const TariflerRoute = TariflerRouteImport.update({
   id: '/tarifler',
@@ -335,6 +336,11 @@ const AdminBlogIdRoute = AdminBlogIdRouteImport.update({
   path: '/blog/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const PanelPlanIdMetodRoute = PanelPlanIdMetodRouteImport.update({
+  id: '/metod',
+  path: '/metod',
+  getParentRoute: () => PanelPlanIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -379,7 +385,7 @@ export interface FileRoutesByFullPath {
   '/admin/danisanlar/yeni': typeof AdminDanisanlarYeniRoute
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
-  '/panel/plan/$id': typeof PanelPlanIdRoute
+  '/panel/plan/$id': typeof PanelPlanIdRouteWithChildren
   '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
   '/admin/basari-hikayeleri/': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
@@ -391,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
   '/admin/yorumlar/': typeof AdminYorumlarIndexRoute
   '/panel/plan/': typeof PanelPlanIndexRoute
+  '/panel/plan/$id/metod': typeof PanelPlanIdMetodRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -433,7 +440,7 @@ export interface FileRoutesByTo {
   '/admin/danisanlar/yeni': typeof AdminDanisanlarYeniRoute
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
-  '/panel/plan/$id': typeof PanelPlanIdRoute
+  '/panel/plan/$id': typeof PanelPlanIdRouteWithChildren
   '/admin/ayarlar': typeof AdminAyarlarIndexRoute
   '/admin/basari-hikayeleri': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog': typeof AdminBlogIndexRoute
@@ -445,6 +452,7 @@ export interface FileRoutesByTo {
   '/admin/tarifler': typeof AdminTariflerIndexRoute
   '/admin/yorumlar': typeof AdminYorumlarIndexRoute
   '/panel/plan': typeof PanelPlanIndexRoute
+  '/panel/plan/$id/metod': typeof PanelPlanIdMetodRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -490,7 +498,7 @@ export interface FileRoutesById {
   '/admin/danisanlar/yeni': typeof AdminDanisanlarYeniRoute
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
-  '/panel/plan/$id': typeof PanelPlanIdRoute
+  '/panel/plan/$id': typeof PanelPlanIdRouteWithChildren
   '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
   '/admin/basari-hikayeleri/': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
@@ -502,6 +510,7 @@ export interface FileRoutesById {
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
   '/admin/yorumlar/': typeof AdminYorumlarIndexRoute
   '/panel/plan/': typeof PanelPlanIndexRoute
+  '/panel/plan/$id/metod': typeof PanelPlanIdMetodRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -560,6 +569,7 @@ export interface FileRouteTypes {
     | '/admin/tarifler/'
     | '/admin/yorumlar/'
     | '/panel/plan/'
+    | '/panel/plan/$id/metod'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -614,6 +624,7 @@ export interface FileRouteTypes {
     | '/admin/tarifler'
     | '/admin/yorumlar'
     | '/panel/plan'
+    | '/panel/plan/$id/metod'
   id:
     | '__root__'
     | '/'
@@ -670,6 +681,7 @@ export interface FileRouteTypes {
     | '/admin/tarifler/'
     | '/admin/yorumlar/'
     | '/panel/plan/'
+    | '/panel/plan/$id/metod'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1079,6 +1091,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBlogIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/panel/plan/$id/metod': {
+      id: '/panel/plan/$id/metod'
+      path: '/metod'
+      fullPath: '/panel/plan/$id/metod'
+      preLoaderRoute: typeof PanelPlanIdMetodRouteImport
+      parentRoute: typeof PanelPlanIdRoute
+    }
   }
 }
 
@@ -1136,6 +1155,18 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
+interface PanelPlanIdRouteChildren {
+  PanelPlanIdMetodRoute: typeof PanelPlanIdMetodRoute
+}
+
+const PanelPlanIdRouteChildren: PanelPlanIdRouteChildren = {
+  PanelPlanIdMetodRoute: PanelPlanIdMetodRoute,
+}
+
+const PanelPlanIdRouteWithChildren = PanelPlanIdRoute._addFileChildren(
+  PanelPlanIdRouteChildren,
+)
+
 interface PanelRouteChildren {
   PanelAsistanRoute: typeof PanelAsistanRoute
   PanelGunlukRoute: typeof PanelGunlukRoute
@@ -1146,7 +1177,7 @@ interface PanelRouteChildren {
   PanelTariflerRoute: typeof PanelTariflerRoute
   PanelYorumlarRoute: typeof PanelYorumlarRoute
   PanelIndexRoute: typeof PanelIndexRoute
-  PanelPlanIdRoute: typeof PanelPlanIdRoute
+  PanelPlanIdRoute: typeof PanelPlanIdRouteWithChildren
   PanelPlanIndexRoute: typeof PanelPlanIndexRoute
 }
 
@@ -1160,7 +1191,7 @@ const PanelRouteChildren: PanelRouteChildren = {
   PanelTariflerRoute: PanelTariflerRoute,
   PanelYorumlarRoute: PanelYorumlarRoute,
   PanelIndexRoute: PanelIndexRoute,
-  PanelPlanIdRoute: PanelPlanIdRoute,
+  PanelPlanIdRoute: PanelPlanIdRouteWithChildren,
   PanelPlanIndexRoute: PanelPlanIndexRoute,
 }
 
