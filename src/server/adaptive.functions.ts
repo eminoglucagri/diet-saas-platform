@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { attachSupabaseAuth } from "@/integrations/supabase/attach-auth-middleware";
 import {
   buildScheduleRowsForDate,
   computeDailyAdaptation,
@@ -54,7 +55,7 @@ function todayIso() {
 // 1. Materialize today's schedule from active plan
 // ============================================
 export const materializeDailySchedule = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
@@ -115,7 +116,7 @@ export const materializeDailySchedule = createServerFn({ method: "POST" })
 // 2. Log a meal action (followed | deviated | skipped | unknown)
 // ============================================
 export const logMealAction = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator(
     (input: {
       scheduleId: string;
@@ -204,7 +205,7 @@ export const logMealAction = createServerFn({ method: "POST" })
 // 3. Adapt remaining meals for today
 // ============================================
 export const adaptRemainingMeals = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
@@ -274,7 +275,7 @@ export const adaptRemainingMeals = createServerFn({ method: "POST" })
 // 4. Compute daily compliance summary
 // ============================================
 export const computeDailyComplianceFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
@@ -362,7 +363,7 @@ export const computeDailyComplianceFn = createServerFn({ method: "POST" })
 // 5. Fetch today's schedule for UI
 // ============================================
 export const getTodaySchedule = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((input: { clientId?: string; date?: string }) => input ?? {})
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
