@@ -167,6 +167,17 @@ export const Route = createFileRoute("/hooks/weekly-adaptation")({
                 .eq("id", weekly.id);
             }
 
+            // 5. Notify the client with a friendly summary
+            const summaryMsg = buildClientSummaryMessage({
+              decision,
+              agg,
+              weekStart,
+              weekEnd,
+            });
+            if (summaryMsg) {
+              await postWeeklySummaryMessage(plan.client_id, summaryMsg);
+            }
+
             results.push({
               clientId: plan.client_id,
               planId: plan.id,
