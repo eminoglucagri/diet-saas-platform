@@ -1074,6 +1074,62 @@ export type Database = {
         }
         Relationships: []
       }
+      testimonials: {
+        Row: {
+          approved_at: string | null
+          category: string | null
+          client_id: string | null
+          content: string
+          created_at: string
+          display_name: string
+          display_order: number
+          id: string
+          is_published: boolean
+          rating: number
+          status: Database["public"]["Enums"]["testimonial_status"]
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          category?: string | null
+          client_id?: string | null
+          content: string
+          created_at?: string
+          display_name: string
+          display_order?: number
+          id?: string
+          is_published?: boolean
+          rating: number
+          status?: Database["public"]["Enums"]["testimonial_status"]
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          category?: string | null
+          client_id?: string | null
+          content?: string
+          created_at?: string
+          display_name?: string
+          display_order?: number
+          id?: string
+          is_published?: boolean
+          rating?: number
+          status?: Database["public"]["Enums"]["testimonial_status"]
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "testimonials_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_badges: {
         Row: {
           awarded_at: string
@@ -1208,6 +1264,7 @@ export type Database = {
         | "dinner"
         | "evening_snack"
       post_status: "draft" | "published" | "scheduled"
+      testimonial_status: "pending" | "approved" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1358,6 +1415,7 @@ export const Constants = {
         "evening_snack",
       ],
       post_status: ["draft", "published", "scheduled"],
+      testimonial_status: ["pending", "approved", "rejected"],
     },
   },
 } as const
