@@ -1,125 +1,108 @@
 
-Kullanıcı haklı: şu an sistem sadece "günlük kalori hedefi + AI freestyle plan" mantığında çalışıyor. Kurumsal bir diyetisyen platformunda olması gereken **bilimsel diyet metodolojileri** (Akdeniz, DASH, Ketojenik, IF, düşük FODMAP, Diyabetik mübadele, vb.) ve **diyetisyenin metodu seçip danışana özelleştirmesi** akışı yok.
+Kullanıcı kritik bir entegrasyon sorunu bildiriyor: AI ile diyet planı oluşturulduğunda, danışan detay sayfasında bu plan görünmüyor — sanki hiç plan yokmuş gibi davranıyor ve diyetisyen tekrar plan üretmek zorunda kalıyor. Kapsamlı sistem analizi istiyor.
 
-## Araştırma: Klinik diyetisyenlikte kullanılan ana metodlar
+Önce ilgili dosyaları okuyup gerçek bağlantı kopuklarını tespit edeyim.
+<lov-tool-use id="toolu_vrtx_017pfeHtgNk92m3B7YSKmm3C" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.danisanlar.$id.tsx\"}">
+</lov-tool-use>
 
-**Genel sağlık / Kronik hastalık:**
-- **Akdeniz Diyeti** — kardiyovasküler, anti-inflamatuar; zeytinyağı, balık, kuruyemiş, sebze ağırlıklı
-- **DASH** — hipertansiyon; sodyum kısıtlı, potasyum/magnezyum/kalsiyum yüksek
-- **TLC (Therapeutic Lifestyle Changes)** — kolesterol; doymuş yağ <%7
-- **MIND** — Akdeniz+DASH bilişsel sağlık için
+<lov-tool-use id="toolu_vrtx_01PZureSk9ub7GdFu2BTqiMB" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.yeni.tsx\"}">
+</lov-tool-use>
 
-**Kilo yönetimi:**
-- **Kalori Açığı (klasik)** — TDEE -%15-25
-- **Aralıklı Oruç (16:8, 18:6, 5:2, OMAD)** — yeme penceresi tabanlı
-- **Düşük Karbonhidrat / Ketojenik** — <50g karb, %70+ yağ
-- **Yüksek Protein** — 1.6-2.2 g/kg, sporcu/sarkopeni
-- **Volumetrik (Rolls)** — düşük kalori yoğunluğu, doygunluk odaklı
+<lov-tool-use id="toolu_vrtx_01Mw5aTHT13jUUgCeXguRogG" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.index.tsx\"}">
+</lov-tool-use>
 
-**Tıbbi koşullar:**
-- **Diyabetik Mübadele Listeleri** (TDA/ADA) — karbonhidrat sayımı + değişim grupları
-- **Düşük FODMAP** — IBS; eliminasyon-yeniden tanıtma fazlı
-- **Glütensiz** — çölyak
-- **Renal (düşük protein/potasyum/fosfor)** — kronik böbrek hastalığı
-- **Gut/Düşük Pürin** — gut hastalığı
+<lov-tool-use id="toolu_vrtx_019LxjoRvVERiXNAuWEFCKy5" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.danisanlar.$id.tsx\"}">
+</lov-tool-use>
 
-**Özel popülasyon:**
-- **Gebelik / Emzirme** — folat, demir, +300/500 kcal
-- **Sporcu beslenmesi** — periyodizasyon, karb döngüsü
-- **Pediatrik / Geriatrik** — yaşa özel
+<lov-tool-use id="toolu_vrtx_0169QUQ4qELzoGeSY1hwzFvP" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.yeni.tsx\"}">
+</lov-tool-use>
 
-## Çözüm Mimarisi
+<lov-tool-use id="toolu_vrtx_01268UeATAuSEh2K3HFkruW1" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.index.tsx\"}">
+</lov-tool-use>
 
-### 1. Veritabanı: `diet_methods` tablosu (yeni)
-Bilimsel metod katalogu. Her metod şunları taşır:
-- `code` (akdeniz, dash, keto, if_16_8, fodmap, diyabetik_exchange, vb.)
-- `name`, `description`, `evidence_level` (A/B/C), `category` (kilo/tıbbi/genel)
-- `default_macros` (protein/karb/yağ %), `restrictions` (yasak/sınırlı yiyecekler)
-- `meal_pattern` (öğün sayısı, zamanlama önerisi)
-- `monitoring_metrics` (kilo/HbA1c/tansiyon/lipid)
-- `contraindications` (kimde kullanılmaz)
-- `ai_prompt_template` — AI'ya bu metodla plan üretirken verilecek özel sistem prompt'u
-- `educational_content` (md) — danışana gösterilecek "Bu diyet nedir?" sayfası
-- `is_active`, `display_order`
+<lov-tool-use id="toolu_vrtx_01Ftcta5CA4ctErjHhuZvqBj" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/panel.plan.index.tsx\"}">
+</lov-tool-use>
 
-Seed: yukarıdaki ~12 metod hazır gelir.
+<lov-tool-use id="toolu_vrtx_01V3jH8sebGmGK4KB7wTxjWF" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/panel.index.tsx\"}">
+</lov-tool-use>
 
-### 2. `diet_plans` tablosu güncellemesi
-- `method_id uuid` (FK → diet_methods, nullable — eski planlar için)
-- `method_customizations jsonb` — diyetisyenin metoda yaptığı özelleştirmeler (örn: "haftada 2 gün hayvansal protein yok", "akşam 19:00 sonrası yemek yok")
-- `phase text` — bazı metodların fazları var (FODMAP: eliminasyon/reintroduksiyon/idame; keto: adaptasyon/idame)
-- `medical_review_required boolean` — tıbbi metodlarda doktor onayı gerekli flag'i
+<lov-tool-use id="toolu_vrtx_013MfPCcxDLYySkuuX2PyMuN" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/panel.plan.$id.tsx\"}">
+</lov-tool-use>
+Şimdi tüm sistemi anladım. Sorunları analiz edip kapsamlı plan sunuyorum.
+<lov-tool-use id="toolu_vrtx_017B34u4bPYmx7gXsHdW7x2H" name="code--view" integration-id="code" data="{\"file_path\": \"src/routes/admin.diyet-planlari.$id.tsx\", \"lines\": \"1-30\"}">
+</lov-tool-use>
+<lov-plan>
 
-### 3. Diyetisyen tarafı: `admin/diyet-planlari/yeni` yeniden tasarımı
-Tek "Plan Üret" butonu yerine **3 adımlı sihirbaz**:
+## Sorunun Kökü
 
-**Adım 1 — Metod Seçimi:**
-- Danışan profili (yaş, cinsiyet, sağlık durumları, alerjiler) gösterilir
-- Metod kartları listelenir, her birinde "Bu danışana uygun mu?" rozeti (AI ön değerlendirmesi: kontrendikasyon kontrolü)
-- Diyetisyen 1 ana metod seçer + opsiyonel ek modifier (örn: Akdeniz + Aralıklı Oruç)
+Diyetisyen `admin/danisanlar/$id` sayfasında "AI Plan Üret" butonuna basıyor → sihirbaza gidiyor → plan üretiyor → sihirbaz `/admin/diyet-planlari/$id` (plan detay) sayfasına yönlendiriyor. Buraya kadar her şey çalışıyor. **Ama danışan profil sayfasında o danışana ait mevcut planlar HİÇ LİSTELENMİYOR.** Diyetisyen tekrar profile döndüğünde planı göremediği için "yine plan üret" diyor → her seferinde yeni plan üretiyor.
 
-**Adım 2 — Özelleştirme:**
-- Seçilen metodun varsayılan parametreleri form olarak gelir (kalori, makro %, öğün sayısı, yasak liste)
-- Diyetisyen düzenler: özel öğün saatleri, danışana özgü kısıtlamalar, hedef metrikler
-- "Eğitim materyali" preview — danışana ne göstereceğiz
+Ek olarak birkaç tutarsızlık daha var:
+1. `admin/danisanlar/$id` → planlar bölümü, ölçüm grafiği üstünde değil hiç yok.
+2. `admin/diyet-planlari/index` → plan listesinde metod adı, faz, uyum skoru, aktiflik durumu görünmüyor; tek başlık + kalori.
+3. `admin/diyet-planlari/$id` (admin plan detay) → metod rozeti, faz, uyum rozeti, "aktif/pasif yap", "sil", "öğün swap" yok; sadece günleri listeliyor. Danışan tarafındaki `panel/plan/$id` çok daha zengin.
+4. `admin/diyet-planlari/$id` plan detayında "geri" linki `/admin/diyet-planlari`'ne dönüyor — danışan profilinden geldiyse danışana dönmek pratik olmaz.
+5. `panel/plan/index` (danışan tarafı) → metod adı, aktif rozeti yok detay sayfası kadar zengin değil.
+6. Sihirbaz `nav` ile plan oluşturduktan sonra sadece admin plan detayına gidiyor; danışan sayfasından geldiyse danışana dönüş kolaylığı yok.
 
-**Adım 3 — Plan Üretimi:**
-- AI seçilen metod + özelleştirme + danışan profilini alır → metoda **sıkı sıkıya bağlı** plan üretir
-- Edge function `ai-diet-plan` güncellenir: artık `method` parametresi alır ve `diet_methods.ai_prompt_template`'i system prompt olarak kullanır
-- Veya: "AI olmadan boş şablon oluştur" seçeneği — diyetisyen elden doldurur
+## Çözüm — Tüm sistemi birbirine bağlamak
 
-### 4. Yeni edge function: `ai-method-suitability`
-Danışan profili + metod listesi alır → her metod için: uygunluk skoru (0-100), kontrendikasyon uyarıları, gerekçe döner. Diyetisyen "akıllı öneri" görür.
+### A. `admin/danisanlar/$id` (danışan profili)
+**Yeni "Diyet Planları" bölümü** ekle (ölçüm geçmişinin hemen altına):
+- O danışana ait tüm planları listele: başlık, metod adı, faz, kalori, oluşturma tarihi, **aktif/pasif rozeti**, **uyum skoru** (validation.ok), AI rozeti.
+- Her satıra tıklayınca `/admin/diyet-planlari/$id` plan detayına gitsin (`from` query ile danışan id'sini taşı).
+- Üstte 2 buton: **"AI Plan Üret"** (zaten var, sihirbaza gider, clientId preset) + **"Aktif planı görüntüle"** (varsa direkt kısayol).
+- Plan yoksa: "Bu danışan için henüz plan üretilmemiş" boş durum kartı.
 
-### 5. Edge function `ai-diet-plan` güncelleme
-- `method_code` parametresi zorunlu
-- System prompt'a metod kuralları enjekte edilir (örn: keto için "günlük net karb 50g'ı geçmemeli, her öğün yağ %65+ olmalı")
-- Output validasyonu: üretilen plan metodun makro hedeflerine uyuyor mu, yasak yiyecek var mı kontrol et, uymuyorsa retry
+Bu değişiklik **asıl şikayet edilen sorunu çözer** — diyetisyen profilde mevcut planları görür, gereksiz tekrar üretmez.
 
-### 6. Diğer AI fonksiyonlarının metod-aware hale gelmesi
-- `client-context` helper'ı `activePlan.method` bilgisini de çeker
-- `ai-meal-swap`: sadece kalori değil, **metod kurallarına da uyumlu** alternatif önerir (FODMAP'ta yüksek-FODMAP yiyecek önermez)
-- `ai-recipe-suggest`: tarif önerirken metod filtresi uygular
-- `ai-shopping-list`: metod yasak listesi dışındaki ürünleri filtreler
-- `ai-assistant`: "siz Akdeniz diyeti uyguluyorsunuz, bu yüzden..." gibi metoda referansla cevap verir
+### B. `admin/diyet-planlari/index` (plan listesi)
+- Her plan kartına ekle: **metod adı + kategori rozeti**, **faz** (varsa), **aktif/pasif rozeti**, **danışan adı tıklanabilir** (danışan profiline kısayol), **uyum skoru** mini badge (validation.ok'a göre yeşil/sarı), **medical_review_required** uyarısı.
+- Filtre çubuğu: arama (başlık/danışan), aktif/pasif filtresi, metod filtresi.
+- Query'yi `*, clients(id, full_name), diet_methods(name, category)` join et.
 
-### 7. Danışan paneli: `panel/plan/$id` güncelleme
-- Üstte metod rozeti + "Bu diyet nedir?" tıklanabilir kart (eğitim içeriği)
-- Faz bilgisi (varsa): "FODMAP — Eliminasyon Fazı (Hafta 1/6)"
-- "Yasak/sınırlı yiyecekler" özet listesi
-- "Hedef metrikler" panosu (örn: DASH için tansiyon takibi sekmesi açılır)
+### C. `admin/diyet-planlari/$id` (admin plan detayı) — büyük yenileme
+Bu sayfayı danışan tarafıyla **paritetik** hale getir:
+- Üstte metod rozeti (`diet_methods` join), faz, **uyum skoru rozeti** (validation.ok), **medical_review_required** uyarısı, AI badge.
+- Aksiyon butonları: **Aktif Yap / Pasif Yap** (toggle `is_active`), **Sil** (confirm), **Alışveriş Listesi PDF** (zaten var), **Plan PDF İndir** (haftalık plan tablosu), **"Danışana Geri Dön"** linki.
+- Günler/öğünler grid: her öğün için **"Bu öğünü değiştir" (AI swap)** butonu — danışan tarafıyla aynı `ai-meal-swap` akışını burada da çalıştır (diyetisyen onaylayıp uygulayabilsin).
+- "İpuçları", "Disclaimer" bölümleri.
+- Url query'sinden `from=clientId` geldiyse "Danışana dön" linki o danışana yönlendir.
 
-### 8. Yeni sayfa: `panel/plan/$id/metod` — eğitim sayfası
-Markdown render, "ne yiyebilirim / ne yiyemem / örnek menü" bölümleri.
+### D. Sihirbaz (`admin/diyet-planlari/yeni`)
+- Plan oluşturulduktan sonra: clientId preset varsa **danışan profiline geri dön** ve aşağı scroll et (planlar bölümü gösterilsin) + "Plan oluşturuldu" toast'a "Plan detayını gör" aksiyon butonu ekle. Yoksa şimdiki gibi plan detayına git.
+- Yeni plan eklenince **mevcut aktif planı pasifleştir** seçeneği (checkbox, varsayılan: işaretli) — aynı anda 2 aktif plan kalmasın. Server-side: insert öncesi `update diet_plans set is_active=false where client_id=X and is_active=true`.
 
-### 9. Admin paneli: `admin/metodlar` (opsiyonel ileri faz)
-Süper admin metod katalogunu düzenleyebilir, yeni metod ekleyebilir.
+### E. `admin/danisanlar/index` (danışan listesi)
+Her danışan kartına küçük bir **"Aktif plan" rozet/sayaç** (örn: "🟢 Akdeniz Diyeti" veya "Plan yok"). Tıklayınca danışan profiline gider, plan bölümünü açar.
 
-## Teknik detaylar
-- AI prompt mühendisliği: Her metod için `ai_prompt_template` titizlikle yazılmalı (kurallar, örnekler, yasaklar)
-- Validasyon: AI çıktısı şemaya + metod kısıtlarına uyumlu mu zod ile doğrula
-- Eski planlar (`method_id` null olanlar) "Klasik kalori planı" olarak işaretlenir, kırılma olmaz
-- Tıbbi metodlarda (`renal`, `diyabetik`, `gebelik`) UI uyarısı: "Bu plan doktor onayı gerektirir"
+### F. Danışan tarafı `panel/plan/index`
+- Her plan kartına **metod adı badge'i**, **uyum skoru** mini badge ekle (görsel paritetik).
+
+### G. Danışan paneli ana sayfası `panel/index` "Aktif Planım" kartı
+- Metod adını ve faz bilgisini de göster (sadece title değil).
 
 ## Etkilenen dosyalar
 
-**Yeni migration:** `diet_methods` tablosu + 12 seed + `diet_plans`'e 3 kolon
-**Yeni edge functions:** `ai-method-suitability`
-**Güncellenecek edge functions:** `ai-diet-plan` (method-aware), `ai-meal-swap`, `ai-recipe-suggest`, `ai-shopping-list`, `ai-assistant`, `_shared/client-context.ts`
-**Yeni route'lar:** `admin/diyet-planlari/yeni-v2.tsx` (3 adım sihirbaz), `panel/plan/$id/metod.tsx`
-**Güncellenecek route'lar:** `admin/diyet-planlari/$id.tsx`, `panel/plan/$id.tsx`, `admin/danisanlar/$id.tsx` (uygun metod önerisi widget)
+- `src/routes/admin.danisanlar.$id.tsx` → Diyet Planları bölümü ekle
+- `src/routes/admin.danisanlar.index.tsx` → aktif plan rozeti
+- `src/routes/admin.diyet-planlari.index.tsx` → zenginleştirilmiş kartlar + filtreler
+- `src/routes/admin.diyet-planlari.$id.tsx` → tam yenileme (metod, swap, aktif toggle, sil, geri dön)
+- `src/routes/admin.diyet-planlari.yeni.tsx` → eski aktif planı pasifleştir + clientId varsa danışana yönlendir
+- `src/routes/panel.plan.index.tsx` → metod badge
+- `src/routes/panel.index.tsx` → Aktif Planım'a metod adı
 
-## Kapsam dışı (sonraki fazlar)
-- Diyabetik mübadele listesi tam veritabanı (1500+ besin) — şimdilik AI üretir
-- FODMAP besin veritabanı entegrasyonu (Monash lisanslı)
-- Doktor rolü ve onay akışı
-- Plan A/B karşılaştırma
-- Otomatik faz geçiş (FODMAP eliminasyon → reintroduksiyon hatırlatıcısı)
+Veritabanı değişikliği yok, mevcut şema yeterli.
 
-## Uygulama sırası (onayladığında)
-1. Migration: `diet_methods` tablosu + 12 metod seed + `diet_plans` kolonları
-2. `_shared/client-context.ts` + `ai-diet-plan` method-aware
-3. Diyetisyen 3 adım sihirbaz (`admin/diyet-planlari/yeni`)
-4. `ai-method-suitability` + akıllı öneri rozeti
-5. Diğer AI fonksiyonları metod-aware
-6. Danışan tarafı: metod rozeti, eğitim sayfası, faz UI
+## Kapsam dışı (sonra)
+- Plan PDF (haftalık) export — şimdilik sadece alışveriş listesi PDF var, bu fazda eklenebilir ama opsiyonel
+- Çoklu plan versiyonlama / karşılaştırma
+- Plan şablonları (diyetisyen kendi şablonunu kaydedip reuse etsin)
+
+## Uygulama sırası
+1. `admin/danisanlar/$id` planlar bölümü (en kritik fix)
+2. `admin/diyet-planlari/$id` admin plan detayı yenilemesi (metod, aktif toggle, swap, sil, geri dön)
+3. Sihirbazda eski aktif planı pasifleştir + clientId yönlendirme
+4. `admin/diyet-planlari/index` zengin kartlar + filtre
+5. `admin/danisanlar/index` aktif plan rozeti
+6. `panel/plan/index` ve `panel/index` küçük zenginleştirmeler
