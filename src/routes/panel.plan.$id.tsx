@@ -22,6 +22,9 @@ type Plan = {
   carbs_g: number | null;
   fat_g: number | null;
   plan_data: PlanData;
+  phase: string | null;
+  medical_review_required: boolean;
+  method: { name: string; short_description: string | null; medical_review_required: boolean } | null;
 };
 
 function PlanDetail() {
