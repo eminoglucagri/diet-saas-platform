@@ -163,7 +163,8 @@ function BugunPage() {
 
   const totals = useMemo(() => {
     const target = plan?.daily_calorie_target ?? 0;
-    const consumed = meals
+    const list = Array.isArray(meals) ? meals : [];
+    const consumed = list
       .filter((m) => m.status !== "skipped")
       .reduce((s, m) => s + (Number(m.actual_kcal) || 0), 0);
     const remaining = Math.max(0, target - consumed);
