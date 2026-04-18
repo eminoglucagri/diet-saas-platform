@@ -424,6 +424,7 @@ function MealCard({
   onFollowed,
   onSkipped,
   onDeviated,
+  onPhoto,
 }: {
   meal: Meal;
   busy: boolean;
