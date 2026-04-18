@@ -299,10 +299,69 @@ function BugunPage() {
                 setDevKcal(String(meal.planned_kcal ?? ""));
                 setDevNotes("");
               }}
+              onPhoto={() => setPhotoOpen(meal)}
             />
           ))}
         </div>
       )}
+
+      {/* Photo / AI dialog */}
+      <MealPhotoDialog
+        open={!!photoOpen}
+        onOpenChange={(o) => !o && setPhotoOpen(null)}
+        mealLabel={photoOpen ? MEAL_LABELS[photoOpen.meal_type] ?? photoOpen.meal_type : ""}
+        plannedKcal={photoOpen?.planned_kcal ?? null}
+        onConfirm={async (data) => {
+          if (!photoOpen || !clientId) return;
+          // Insert food log first (with optional photo upload to storage)
+          let photoUrl: string | null = null;
+          if (data.photoBase64) {
+            try {
+              const bytes = Uint8Array.from(atob(data.photoBase64), (c) => c.charCodeAt(0));
+              const path = `${clientId}/${photoOpen.id}-${Date.now()}.jpg`;
+              const { error: upErr } = await supabase.storage
+                .from("food-photos")
+                .upload(path, bytes, { contentType: "image/jpeg", upsert: false });
+              if (!upErr) photoUrl = path;
+            } catch (e) {
+              console.warn("Foto yüklenemedi:", e);
+            }
+          }
+          const { data: log, error: logErr } = await supabase
+            .from("food_logs")
+            .insert({
+              client_id: clientId,
+              schedule_id: photoOpen.id,
+              meal_type: photoOpen.meal_type as "breakfast" | "lunch" | "dinner" | "morning_snack" | "afternoon_snack" | "evening_snack",
+              calories: data.actualKcal,
+              protein_g: data.actualProteinG ?? null,
+              carbs_g: data.actualCarbsG ?? null,
+              fat_g: data.actualFatG ?? null,
+              description: data.notes || null,
+              photo_url: photoUrl,
+              ai_analyzed: data.aiAnalyzed,
+              ai_confidence: data.aiConfidence ?? null,
+            })
+            .select("id")
+            .single();
+          if (logErr) {
+            toast.error("Log kaydedilemedi: " + logErr.message);
+            return;
+          }
+          const plannedK = photoOpen.planned_kcal ?? 0;
+          const tolerance = Math.max(50, plannedK * 0.1);
+          const action: "followed" | "deviated" =
+            Math.abs(data.actualKcal - plannedK) <= tolerance ? "followed" : "deviated";
+          await handleAction(photoOpen, action, {
+            actualKcal: data.actualKcal,
+            actualProteinG: data.actualProteinG,
+            actualCarbsG: data.actualCarbsG,
+            actualFatG: data.actualFatG,
+            notes: data.notes,
+            foodLogId: log?.id,
+          });
+        }}
+      />
 
       {/* Deviation dialog */}
       <Dialog open={!!deviationOpen} onOpenChange={(o) => !o && setDeviationOpen(null)}>
