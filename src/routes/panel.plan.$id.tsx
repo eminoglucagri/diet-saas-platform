@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronLeft, Utensils, ShoppingCart, Loader2, RefreshCw, Check, X, BookOpen, AlertTriangle } from "lucide-react";
+import { ChevronLeft, Utensils, ShoppingCart, Loader2, RefreshCw, Check, X, BookOpen, AlertTriangle, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -12,7 +12,8 @@ export const Route = createFileRoute("/panel/plan/$id")({
 
 type Meal = { name: string; items: string[]; calories?: number };
 type Day = { day: string; meals: Meal[] };
-type PlanData = { title?: string; description?: string; days?: Day[]; tips?: string[]; disclaimer?: string };
+type Validation = { ok: boolean; attempts: number; issues: string[] };
+type PlanData = { title?: string; description?: string; days?: Day[]; tips?: string[]; disclaimer?: string; validation?: Validation | null };
 type Plan = {
   id: string;
   title: string;
@@ -170,6 +171,25 @@ function PlanDetail() {
           <p>Bu plan tıbbi takip gerektirir. Lütfen düzenli olarak doktorunuzla görüşün.</p>
         </div>
       )}
+
+      {plan.plan_data?.validation && plan.method && (() => {
+        const v = plan.plan_data.validation!;
+        const ok = v.ok;
+        return (
+          <div className={`mt-3 flex items-start gap-2 rounded-xl border p-3 text-xs ${ok ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-800" : "border-amber-500/30 bg-amber-500/5 text-amber-800"}`}>
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            <div className="flex-1">
+              <p className="font-medium">
+                Metod uyum skoru: {ok ? "Tam uyumlu ✓" : "Kısmi uyum"}
+                {v.attempts > 1 && <span className="ml-1 opacity-70">({v.attempts} denemede)</span>}
+              </p>
+              {!ok && v.issues?.length > 0 && (
+                <p className="mt-1 opacity-80">{v.issues.slice(0, 2).join(" • ")}</p>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="mt-4 grid grid-cols-4 gap-2 rounded-2xl border border-border bg-card p-3 text-center text-xs">
         <div><p className="font-semibold">{plan.daily_calorie_target ?? "-"}</p><p className="text-muted-foreground">kcal</p></div>
