@@ -1,7 +1,9 @@
-// PWA service worker registration with strict iframe / preview-host guards.
-// Only activates in the published deployment so Lovable's preview iframe stays clean.
+// PWA service worker registration.
+// In dev / preview / iframe: aggressively unregister any existing SW and bail.
+// In production: register the SW directly via navigator.serviceWorker (no virtual module).
 export function registerPwa() {
   if (typeof window === "undefined") return;
+  if (!("serviceWorker" in navigator)) return;
 
   const isInIframe = (() => {
     try {
@@ -13,28 +15,19 @@ export function registerPwa() {
 
   const host = window.location.hostname;
   const isPreviewHost =
-    host.includes("id-preview--") ||
     host.includes("lovableproject.com") ||
-    host.includes("lovable.app") && host.includes("id-preview");
+    host.includes("id-preview");
 
-  // In preview/iframe: aggressively unregister any existing SWs and bail.
-  if (isPreviewHost || isInIframe || import.meta.env.DEV) {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((r) => r.unregister());
-      }).catch(() => {});
-    }
+  if (import.meta.env.DEV || isPreviewHost || isInIframe) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => regs.forEach((r) => r.unregister()))
+      .catch(() => {});
     return;
   }
 
-  // Production only — dynamic import so dev bundle stays clean.
-  // Use a runtime-computed specifier + @vite-ignore so Vite/SSR doesn't try to resolve the virtual module.
-  const spec = /* @vite-ignore */ "virtual:" + "pwa-register";
-  import(/* @vite-ignore */ spec)
-    .then((mod: { registerSW?: (opts?: { immediate?: boolean }) => void }) => {
-      mod.registerSW?.({ immediate: true });
-    })
-    .catch(() => {
-      // virtual module unavailable in some build modes; ignore
-    });
+  // Production: vite-plugin-pwa emits /sw.js at build time.
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
 }
