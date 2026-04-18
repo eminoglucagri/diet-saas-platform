@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import heroImage from "@/assets/hero-dietitian.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -116,15 +117,14 @@ function HomePage() {
           </div>
 
           <div className="relative">
-            <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-brand/20 via-accent/40 to-brand-soft shadow-xl">
-              <div className="flex h-full w-full items-center justify-center">
-                <div className="text-center">
-                  <Salad className="mx-auto h-24 w-24 text-brand" strokeWidth={1.2} />
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    Diyetisyen görseliniz buraya
-                  </p>
-                </div>
-              </div>
+            <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl shadow-xl">
+              <img
+                src={heroImage}
+                alt={`${siteConfig.legal.fullName} — ${siteConfig.legal.title}`}
+                className="h-full w-full object-cover"
+                width={1024}
+                height={1280}
+              />
             </div>
             <div className="absolute -bottom-4 -left-4 hidden rounded-xl border border-border bg-card p-4 shadow-lg md:block">
               <div className="flex items-center gap-3">

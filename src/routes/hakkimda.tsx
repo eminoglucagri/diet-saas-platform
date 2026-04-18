@@ -3,6 +3,7 @@ import { GraduationCap, Award, Users, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/site/PageHeader";
 import { siteConfig } from "@/config/site";
+import aboutImage from "@/assets/about-foods.jpg";
 
 export const Route = createFileRoute("/hakkimda")({
   head: () => ({
@@ -31,7 +32,18 @@ function AboutPage() {
         description="Bilimsel temelli, yargısız ve sürdürülebilir beslenme yaklaşımı."
       />
 
-      <section className="container mx-auto grid gap-12 px-4 py-16 md:grid-cols-3 md:py-20">
+      <section className="container mx-auto px-4 py-12 md:py-16">
+        <img
+          src={aboutImage}
+          alt="Sağlıklı Akdeniz ve Türk mutfağı malzemeleri"
+          className="aspect-[16/9] w-full rounded-2xl object-cover"
+          loading="lazy"
+          width={1280}
+          height={896}
+        />
+      </section>
+
+      <section className="container mx-auto grid gap-12 px-4 pb-16 md:grid-cols-3 md:pb-20">
         <div className="md:col-span-2 space-y-5 text-foreground">
           <p>
             Merhaba, ben {siteConfig.legal.fullName}. {siteConfig.legal.title} olarak,
