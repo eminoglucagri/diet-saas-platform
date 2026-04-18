@@ -354,6 +354,14 @@ function NewPlanWizard() {
           </dl>
           {customNotes && <div className="rounded-lg bg-muted/40 p-3 text-xs"><p className="font-medium">Özelleştirme:</p><p className="text-muted-foreground">{customNotes}</p></div>}
 
+          <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-xs">
+            <input type="checkbox" checked={deactivatePrev} onChange={(e) => setDeactivatePrev(e.target.checked)} className="mt-0.5" />
+            <span>
+              <span className="font-medium">Mevcut aktif planı pasifleştir</span>
+              <span className="block text-muted-foreground">Önerilir: aynı anda iki aktif plan kalmasın.</span>
+            </span>
+          </label>
+
           <p className="text-xs text-muted-foreground">⚠ AI tarafından üretilen plan, klinik değerlendirmenizden sonra danışanla paylaşılmalıdır. Tıbbi tavsiye yerine geçmez.</p>
 
           <div className="flex justify-between">
