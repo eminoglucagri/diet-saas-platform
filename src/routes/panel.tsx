@@ -32,7 +32,7 @@ function PanelLayout() {
     <div className="min-h-screen bg-muted/30 pb-20">
       <Outlet />
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <ul className="mx-auto grid max-w-md grid-cols-5">
+        <ul className="mx-auto grid max-w-md grid-cols-6">
           {tabs.map((t) => {
             const active =
               t.to === "/panel"
