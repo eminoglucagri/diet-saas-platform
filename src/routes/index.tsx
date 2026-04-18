@@ -68,6 +68,43 @@ const fallbackTestimonials: Testimonial[] = [
 ];
 
 function HomePage() {
+  const [testimonials, setTestimonials] = useState<Testimonial[]>(fallbackTestimonials);
+
+  useEffect(() => {
+    supabase
+      .from("testimonials")
+      .select("id, display_name, rating, title, content")
+      .eq("status", "approved")
+      .eq("is_published", true)
+      .order("display_order", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(6)
+      .then(({ data }) => {
+        if (data && data.length > 0) setTestimonials(data as Testimonial[]);
+      });
+  }, []);
+
+  const avgRating = testimonials.reduce((s, t) => s + t.rating, 0) / Math.max(testimonials.length, 1);
+  const reviewJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: siteConfig.name,
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: avgRating.toFixed(1),
+      reviewCount: testimonials.length,
+      bestRating: 5,
+      worstRating: 1,
+    },
+    review: testimonials.slice(0, 5).map((t) => ({
+      "@type": "Review",
+      author: { "@type": "Person", name: t.display_name },
+      reviewRating: { "@type": "Rating", ratingValue: t.rating, bestRating: 5 },
+      reviewBody: t.content,
+      ...(t.title ? { name: t.title } : {}),
+    })),
+  };
+
   return (
     <>
       {/* Hero */}
