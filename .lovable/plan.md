@@ -1,99 +1,59 @@
 
-# Diyetisyen SaaS Platformu — "NutriPro" (çalışma adı)
 
-Diyetisyenlere paket olarak satabileceğin, **her müşteriye ayrı kurulum** mantığıyla çalışan, **AI destekli, KVKK uyumlu, çok temalı** kurumsal bir diyetisyen sitesi + yönetim paneli.
+Kullanıcı çok geniş bir özellik listesi seçti — bunların hepsini tek seferde yapmak mümkün değil. Mantıklı fazlara bölüp her fazı ayrı ayrı uygulayalım. Önce planı sunuyorum.
 
-## Mimari yaklaşım
+## Seçilen Özellikler — 6 Faza Bölünmüş Plan
 
-- **Tek kod tabanı, kolay kurulum**: Her müşteri için klonlanıp kendi domainine deploy edilen tek bir uygulama. Kurulum sihirbazı (ilk girişte): site adı, logo, diyetisyen bilgileri, KVKK metni, tema seçimi.
-- **Süper admin (sen)** + **Site sahibi diyetisyen** + **Danışan** olmak üzere 3 rol.
-- **Lovable Cloud** üzerinde Postgres + Auth + Storage + AI Gateway (Lovable AI ile Türkçe diyet planı üretimi).
+### Faz 1 — Lead Generation & Pazarlama (1-2 gün iş yükü)
+1. **Ücretsiz ön değerlendirme formu** — `/on-degerlendirme` rotası; isim, yaş, boy, kilo, hedef, sağlık geçmişi. Sonuç DB'ye kaydedilir + admin paneline "Lead'ler" sekmesi gelir.
+2. **Online kalori/makro hesaplayıcılar** — `/hesaplayicilar` rotası: BMI, BMR (Mifflin-St Jeor), günlük kalori ihtiyacı, makro dağılımı, ideal kilo. Her biri SEO için ayrı route.
+3. **Müşteri öncesi/sonrası galerisi** — `/basari-hikayeleri` rotası; admin'den KVKK onaylı before/after görselleri yüklenir.
+4. **Sertifikalar/diploma showcase** — `/hakkimda` sayfasına logo şeridi + büyütülebilir sertifika galerisi.
 
----
+### Faz 2 — SEO & İçerik
+5. **Tarif filtreleme** — mevcut `/tarifler` sayfasına vegan, glutensiz, düşük karb, kalori aralığı filtreleri (recipes tablosunda `tags` ve `category` zaten var).
+6. **Kategori sayfaları** — `/kategori/$slug` dinamik route: hamilelik, diyabet, sporcu, PCOS. İlgili blog yazıları + tarifler + AI özet.
+7. **SSS + schema.org markup** — `/sss` rotası, FAQPage JSON-LD.
+8. **Yerel SEO** — `__root.tsx`'e LocalBusiness JSON-LD (adres, telefon, çalışma saatleri).
 
-## 1) Halka açık kurumsal site (danışanların gördüğü taraf)
+### Faz 3 — Danışan Portalı (Mobile-First Yenileme)
+9. **`/panel` mobile-first redesign** — alt navigasyon barı (Ana sayfa, Plan, Ölçümler, Sohbet, Profil).
+10. **Diyet planı detay görüntüleme** — `/panel/plan/$id` günlük öğün kartları.
+11. **Ölçüm grafikleri** — `/panel/olcumler` recharts ile kilo/bel/yağ oranı zaman serisi.
+12. **Hedef & rozet sistemi** — `goals` + `badges` tabloları; "5kg verdim", "30 gün üst üste su içtim" rozetleri.
+13. **Su takibi** — `water_logs` tablosu; günlük bardak sayısı + grafik.
 
-Ayrı route'lar olarak (SEO için): `/`, `/hakkimda`, `/hizmetler`, `/blog`, `/blog/$slug`, `/iletisim`, `/randevu`, `/kvkk`, `/cerez-politikasi`.
+### Faz 4 — Sohbet & Yemek Günlüğü
+14. **Mesajlaşma** — `messages` tablosu + Realtime; danışan ↔ diyetisyen güvenli sohbet, dosya eki, okundu bilgisi.
+15. **Yemek günlüğü** — `food_logs` tablosu; fotoğraf + açıklama, diyetisyen yorum yapabilir.
+16. **Yemek fotoğrafı analizi (Gemini Vision)** — yüklenen foto → kalori/makro tahmini → günlüğe otomatik eklenir.
 
-- Hero, hakkımda, uzmanlık alanları, hizmet paketleri, müşteri yorumları, blog, randevu CTA, iletişim formu, WhatsApp butonu, Instagram feed alanı.
-- **Çerez onay banner'ı** (zorunlu/analitik/pazarlama ayrımı).
-- KVKK aydınlatma metni + iletişim formunda **açık rıza checkbox**.
-- Sağlık reklam mevzuatına uygun şablon metinler (sağlık beyanı içermeyen, "garanti", "kesin sonuç" gibi yasaklı ifadelerden arındırılmış varsayılan içerikler).
+### Faz 5 — AI Genişletmeleri
+17. **Tarif öneri motoru** — danışanın `dietary_preferences` + `allergies` + `goal` alanlarına göre AI tarif önerir.
+18. **Haftalık alışveriş listesi üretimi** — diyet planından otomatik kategorize alışveriş listesi (PDF olarak indirilebilir).
+19. **AI sohbet asistanı** — `/panel/asistan`; danışanın profili + diyet planı bağlamı ile 7/24 "bunu yiyebilir miyim?" cevabı.
 
-## 2) Tema sistemi (3-5 hazır tema)
+### Faz 6 — Entegrasyonlar & PWA
+20. **PWA** — manifest.json + service worker; "ana ekrana ekle" desteği.
+21. **Online görüşme entegrasyonu** — randevu onayında otomatik Google Meet linki oluşturulur (Lovable AI veya basit `meet.google.com/new` placeholder).
+22. **Müşteri yorumları + schema** — `testimonials` tablosu + Review/AggregateRating JSON-LD.
 
-Admin panelinden tek tıkla geçilebilen 4 hazır tema:
-- **Modern Klinik** — temiz, mavi-beyaz, kurumsal
-- **Sıcak & Doğal** — toprak tonları, yumuşak, samimi
-- **Minimal Editorial** — bol beyaz alan, serif tipografi, premium hissi
-- **Vibrant Wellness** — canlı yeşil/mercan, genç kitle
+### Bilinçli Olarak Ertelenenler (Daha Sonraki Fazlar)
+- **Apple Health / Google Fit entegrasyonu** — native SDK gerektirir, web'den OAuth + Fitness API ile sınırlı; diyetisyen sitesi için ROI düşük. Manuel adım girişi alanı eklenebilir.
+- **Google Business / Google Reviews API** — Google Business Profile API onay süreci 2-4 hafta sürer; şimdilik manuel testimonials sistemi yeterli.
 
-Her tema farklı **yerleşim planı** (hero stili, bölüm sıralaması, kart tasarımı) içerir. Admin renk, logo, font, ana görseli özelleştirebilir. Seçim DB'de saklanır, tüm site anında değişir.
+## Önerim
 
-## 3) Diyetisyen admin paneli (`/admin`)
+Hepsini tek seferde uygulamak hem token bütçesi hem de kalite açısından sağlıksız. **Faz 1'den başlayalım** (Lead Gen & Pazarlama): en yüksek ROI'li, hızlı kazanım sağlayan ve sonraki fazlara bağımlılığı olmayan kısım.
 
-**Dashboard**: bugünkü randevular, aktif danışan sayısı, gelir özeti, son blog yazıları.
+Onaylarsan Faz 1'i şu sırayla yaparım:
+1. Migration: `assessment_submissions`, `success_stories`, `certificates` tabloları + RLS + storage bucket'lar.
+2. `/on-degerlendirme` formu (4-5 adımlı wizard, sonuç ekranı).
+3. `/hesaplayicilar` + alt rotalar (BMI, BMR, makro, ideal kilo).
+4. `/basari-hikayeleri` galeri sayfası.
+5. `/hakkimda` sayfasına sertifikalar bölümü.
+6. Admin paneline: Leads sekmesi, Başarı hikayeleri yönetimi, Sertifika yönetimi.
+7. `SiteHeader` ve `SiteFooter`'a yeni sayfa linkleri.
 
-**Danışan yönetimi**:
-- Danışan profili: kişisel bilgi, antropometrik ölçümler (kilo, boy, BKİ, bel/kalça), sağlık geçmişi, alerjiler, hedefler.
-- Ölçüm geçmişi grafiği (kilo/yağ takibi).
-- Danışan dosyaları (kan tahlili PDF yükleme).
-- Notlar ve seans kayıtları.
+Hangisinden başlamak istersin?
 
-**Randevu sistemi**:
-- Takvim görünümü (gün/hafta/ay).
-- Çalışma saatleri ve müsaitlik ayarı.
-- Online/yüz yüze randevu tipi.
-- Danışan siteden randevu talep eder → diyetisyen onaylar.
-- E-posta hatırlatması.
-
-**AI diyet planı üreticisi** (Lovable AI):
-- Danışan profilini (yaş, kilo, hedef, alerjiler, tercihler) seç → **kişisel haftalık diyet listesi** üretir.
-- Türk mutfağına uygun (mercimek çorbası, bulgur pilavı vs.), kalori/makro hesaplı.
-- PDF olarak danışana gönderilebilir / panele kaydedilebilir.
-- **AI tarif üretici**: malzemeden tarif önerisi, kalori hesabı.
-
-**Blog & SEO yönetimi**:
-- Markdown editörü, kapak görseli, kategori, etiket.
-- Yayın tarihi planlama.
-- Her yazı için meta title, meta description, OG image.
-- AI ile yazı taslağı oluşturma butonu (konu ver → taslak üretir).
-
-**Site ayarları**: tema seçimi, renkler, logo, hakkımda metni, hizmetler, iletişim bilgileri, sosyal medya linkleri, KVKK metni.
-
-## 4) Süper admin paneli (sen — `/superadmin`)
-
-- Lisans/aktivasyon anahtarı yönetimi (kuruluma özel anahtar).
-- Sürüm bilgisi, kurulu özellikler.
-- Diyetisyene destek için "impersonate" (devralma) — opsiyonel.
-
-## 5) KVKK & uyumluluk altyapısı
-
-- Aydınlatma metni şablonu (otomatik diyetisyen adıyla doldurulan).
-- Açık rıza onayları DB'de timestamp + IP ile saklanır (ispat için).
-- Danışan "verilerimi sil" talebi formu → admin panelde işlenir.
-- Çerez tercihleri DB'de saklanır.
-- Tüm formlarda zod ile sunucu tarafı doğrulama.
-
-## 6) Pazarlanabilirlik için ekstralar
-
-- **Demo modu**: potansiyel müşteriye gösterebileceğin örnek verilerle dolu demo.
-- **Kurulum sihirbazı**: ilk girişte 5 adımda site hazır.
-- **Çok dilli altyapı hazır** (TR varsayılan, EN için anahtar yapı).
-- **Mobil uyumlu** her ekran.
-
----
-
-## Geliştirme sırası (parça parça gideceğiz)
-
-Bu çok büyük bir kapsam — tek seferde değil, **adım adım** inşa edeceğiz. Önerilen sıra:
-
-1. **Temel + 1. tema + halka açık site** (anasayfa, hakkımda, hizmetler, iletişim, KVKK sayfaları, çerez banner)
-2. **Auth + admin paneli iskeleti + tema değiştirici** (4 tema arası geçiş)
-3. **Blog modülü** (admin + halka açık)
-4. **Danışan yönetimi + ölçüm takibi**
-5. **Randevu sistemi**
-6. **AI diyet planı + tarif üretici**
-7. **Süper admin + lisans + kurulum sihirbazı + demo verisi**
-
-İlk adımla başlayacağız: **temel altyapı + halka açık kurumsal site + ilk tema + KVKK/çerez sayfaları**. Onayladığında implementasyona geçiyorum.
