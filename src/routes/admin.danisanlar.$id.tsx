@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Plus, Trash2, Loader2, Sparkles, AlertTriangle, ClipboardList, ShieldCheck, ChevronRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { EngagementHeatmap } from "@/components/admin/EngagementHeatmap";
+import { SilentClientBanner } from "@/components/admin/SilentClientBanner";
+import { PlanStatusControl } from "@/components/admin/PlanStatusControl";
+import { getEngagementSeries } from "@/server/adaptive.functions";
 
 export const Route = createFileRoute("/admin/danisanlar/$id")({
   component: ClientDetail,
@@ -19,19 +24,31 @@ function ClientDetail() {
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
+  const [silentStreak, setSilentStreak] = useState<number>(0);
   const [newMeas, setNewMeas] = useState({ weight_kg: "", body_fat_pct: "", waist_cm: "", hip_cm: "" });
   const [newNote, setNewNote] = useState("");
+  const fetchEngagement = useServerFn(getEngagementSeries);
 
-  async function load() {
+  const load = useCallback(async () => {
     const [c, m, n, p] = await Promise.all([
       supabase.from("clients").select("*").eq("id", id).single(),
       supabase.from("measurements").select("*").eq("client_id", id).order("measured_at"),
       supabase.from("session_notes").select("*").eq("client_id", id).order("session_date", { ascending: false }),
-      supabase.from("diet_plans").select("id,title,daily_calorie_target,is_active,ai_generated,phase,created_at,plan_data,medical_review_required,method:diet_methods(name,category)").eq("client_id", id).order("created_at", { ascending: false }),
+      supabase.from("diet_plans").select("id,title,status,daily_calorie_target,is_active,ai_generated,phase,created_at,plan_data,medical_review_required,method:diet_methods(name,category)").eq("client_id", id).order("created_at", { ascending: false }),
     ]);
     setClient(c.data); setMeasurements(m.data ?? []); setNotes(n.data ?? []); setPlans(p.data ?? []);
-  }
-  useEffect(() => { load(); }, [id]);
+  }, [id]);
+
+  const loadEngagement = useCallback(async () => {
+    try {
+      const res = await fetchEngagement({ data: { clientId: id, days: 30 } });
+      setSilentStreak(res.stats.silent_streak);
+    } catch {
+      // silent fail; heatmap component will show its own error
+    }
+  }, [fetchEngagement, id]);
+
+  useEffect(() => { load(); loadEngagement(); }, [load, loadEngagement]);
 
   async function addMeasurement(e: React.FormEvent) {
     e.preventDefault();
@@ -82,11 +99,15 @@ function ClientDetail() {
         </Button>
       </div>
 
+      <SilentClientBanner silentStreak={silentStreak} phone={client.phone} />
+
       <div className="grid gap-4 md:grid-cols-3">
         <Info label="Hedef" value={client.goal ?? "—"} />
         <Info label="Boy" value={client.height_cm ? `${client.height_cm} cm` : "—"} />
         <Info label="Doğum" value={client.birth_date ?? "—"} />
       </div>
+
+      <EngagementHeatmap clientId={id} />
 
       <MethodSuitabilityWidget clientId={id} />
 
@@ -112,18 +133,14 @@ function ClientDetail() {
               const v = p.plan_data?.validation;
               const methodName = Array.isArray(p.method) ? p.method[0]?.name : p.method?.name;
               return (
-                <li key={p.id}>
+                <li key={p.id} className="rounded-lg border border-border hover:border-brand/50">
                   <Link to={"/admin/diyet-planlari/$id" as string} params={{ id: p.id }} search={{ from: id } as any}
-                    className="flex items-center justify-between rounded-lg border border-border p-3 hover:border-brand/50 hover:bg-muted/30">
+                    className="flex items-center justify-between p-3 hover:bg-muted/30">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {p.ai_generated && <Sparkles className="h-3.5 w-3.5 text-brand" />}
                         <p className="truncate font-medium">{p.title}</p>
-                        {p.is_active ? (
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-700">Aktif</span>
-                        ) : (
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Pasif</span>
-                        )}
+                        <PlanStatusBadge status={p.status} />
                         {v && (
                           <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${v.ok ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700"}`}>
                             <ShieldCheck className="h-2.5 w-2.5" /> {v.ok ? "Tam uyum" : "Kısmi uyum"}
@@ -144,6 +161,16 @@ function ClientDetail() {
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </Link>
+                  {p.status !== "archived" && (
+                    <div className="border-t border-border bg-muted/20 px-3 py-2">
+                      <PlanStatusControl
+                        planId={p.id}
+                        currentStatus={(p.status ?? "active") as "active" | "paused" | "archived"}
+                        planTitle={p.title}
+                        onChanged={() => load()}
+                      />
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -199,6 +226,17 @@ function ClientDetail() {
       </section>
     </div>
   );
+}
+
+function PlanStatusBadge({ status }: { status?: string | null }) {
+  const s = status ?? "active";
+  const map: Record<string, { label: string; cls: string }> = {
+    active: { label: "Aktif", cls: "bg-emerald-500/15 text-emerald-700" },
+    paused: { label: "Duraklatıldı", cls: "bg-amber-500/15 text-amber-700" },
+    archived: { label: "Arşiv", cls: "bg-muted text-muted-foreground" },
+  };
+  const v = map[s] ?? map.active;
+  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${v.cls}`}>{v.label}</span>;
 }
 
 function Info({ label, value }: { label: string; value: string }) {
