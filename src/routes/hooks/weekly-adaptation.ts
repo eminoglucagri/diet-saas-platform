@@ -5,8 +5,39 @@ import {
   decideWeeklyAdaptation,
   getWeekStart,
   isoDaysBefore,
+  type AdaptationDecision,
   type DailySummaryRow,
+  type WeeklyAggregate,
 } from "@/server/adaptive.weekly.server";
+
+function buildClientSummaryMessage(opts: {
+  decision: AdaptationDecision;
+  agg: WeeklyAggregate;
+  weekStart: string;
+  weekEnd: string;
+}): string | null {
+  const { decision, agg, weekStart, weekEnd } = opts;
+  const fmt = (iso: string) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+  const range = `${fmt(weekStart)}–${fmt(weekEnd)}`;
+  const compliance = agg.compliance_pct != null ? `%${Math.round(agg.compliance_pct)}` : "—";
+  const dataDays = agg.engaged_days + agg.partial_days;
+
+  const header = `📊 Haftalık özet (${range})\n• ${agg.engaged_days} aktif gün, ${agg.partial_days} kısmi, ${agg.silent_days} sessiz\n• Ortalama uyum: ${compliance}\n• Sapma: ${agg.weekly_deviation_kcal > 0 ? "+" : ""}${agg.weekly_deviation_kcal} kcal`;
+
+  if (decision.action === "pause") {
+    return `${header}\n\n⏸️ Bu hafta hiç loglama olmadığı için planın geçici olarak duraklatıldı. Diyetisyenin yakında seninle iletişime geçecek.`;
+  }
+  if (decision.action === "skip") {
+    if (dataDays < 3) {
+      return `${header}\n\nℹ️ Yeterli veri olmadığı için bu hafta plan değişikliği yapılmadı. Daha çok loglama yaparsan adaptasyon devreye girer 💪`;
+    }
+    return `${header}\n\n✅ Hedeflerin uyum sınırlarında — günlük kalori hedefin ${decision.from_daily_target ?? "—"} kcal olarak korundu.`;
+  }
+  // adapt
+  return `${header}\n\n🔄 Hedefin güncellendi: ${decision.from_daily_target} → ${decision.new_daily_target} kcal/gün.\n${decision.reason}`;
+}
+
 
 /**
  * Cron-triggered weekly adaptation runner.
