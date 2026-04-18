@@ -14,3 +14,12 @@ verify_jwt = false
 
 [functions.ai-food-vision]
 verify_jwt = false
+
+[functions.ai-recipe-suggest]
+verify_jwt = false
+
+[functions.ai-shopping-list]
+verify_jwt = false
+
+[functions.ai-assistant]
+verify_jwt = false

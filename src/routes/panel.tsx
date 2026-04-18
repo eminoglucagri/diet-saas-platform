@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Home, ClipboardList, LineChart, MessageCircle, User as UserIcon, UtensilsCrossed } from "lucide-react";
+import { Home, ClipboardList, LineChart, MessageCircle, UtensilsCrossed, ChefHat, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/panel")({
@@ -12,9 +12,10 @@ const tabs = [
   { to: "/panel", label: "Ana", icon: Home },
   { to: "/panel/plan", label: "Plan", icon: ClipboardList },
   { to: "/panel/gunluk", label: "Günlük", icon: UtensilsCrossed },
+  { to: "/panel/tarifler", label: "Tarif", icon: ChefHat },
   { to: "/panel/olcumler", label: "Ölçüm", icon: LineChart },
+  { to: "/panel/asistan", label: "AI", icon: Sparkles },
   { to: "/panel/sohbet", label: "Sohbet", icon: MessageCircle },
-  { to: "/panel/profil", label: "Profil", icon: UserIcon },
 ] as const;
 
 function PanelLayout() {
@@ -32,7 +33,7 @@ function PanelLayout() {
     <div className="min-h-screen bg-muted/30 pb-20">
       <Outlet />
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <ul className="mx-auto grid max-w-md grid-cols-6">
+        <ul className="mx-auto grid max-w-md grid-cols-7">
           {tabs.map((t) => {
             const active =
               t.to === "/panel"
