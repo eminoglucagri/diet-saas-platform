@@ -76,12 +76,37 @@ function Chat() {
   const send = async () => {
     if (!clientId || !user || !text.trim()) return;
     setSending(true);
-    const { error } = await supabase.from("messages").insert({
+    const payload = {
       client_id: clientId,
       sender_id: user.id,
       sender_role: "client",
       content: text.trim(),
-    });
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const { enqueue } = await import("@/lib/outbox");
+      await enqueue({ table: "messages", op: "insert", payload });
+      // Optimistic local echo so the user sees their message
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `pending-${Date.now()}`,
+          client_id: clientId,
+          sender_id: user.id,
+          sender_role: "client",
+          content: payload.content,
+          created_at: new Date().toISOString(),
+          read_at: null,
+          attachment_type: "pending",
+        },
+      ]);
+      setText("");
+      setSending(false);
+      toast.message("Çevrimdışı — bağlantı gelince gönderilecek.");
+      return;
+    }
+
+    const { error } = await supabase.from("messages").insert(payload);
     setSending(false);
     if (error) return toast.error(error.message);
     setText("");

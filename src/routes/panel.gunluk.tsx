@@ -159,8 +159,10 @@ function FoodDiary() {
     }
     setSaving(true);
     try {
+      // Photo upload requires online — if offline, queue text-only log
+      const offline = typeof navigator !== "undefined" && !navigator.onLine;
       let photoPath: string | null = null;
-      if (photoFile) {
+      if (photoFile && !offline) {
         const ext = photoFile.name.split(".").pop() || "jpg";
         const path = `${user.id}/${Date.now()}.${ext}`;
         const up = await supabase.storage
@@ -173,7 +175,7 @@ function FoodDiary() {
       const finalDesc =
         description.trim() || (aiResult?.name ? `${aiResult.name}${aiResult.portion ? ` — ${aiResult.portion}` : ""}` : null);
 
-      const { error } = await supabase.from("food_logs").insert({
+      const payload = {
         client_id: clientId,
         meal_type: mealType,
         description: finalDesc,
@@ -184,17 +186,25 @@ function FoodDiary() {
         fat_g: aiResult?.fat_g ?? null,
         ai_analyzed: !!aiResult,
         ai_confidence: aiResult?.confidence ?? null,
-      });
-      if (error) throw error;
+      };
 
-      toast.success("Günlüğe eklendi.");
+      if (offline) {
+        const { enqueue } = await import("@/lib/outbox");
+        await enqueue({ table: "food_logs", op: "insert", payload });
+        toast.message("Çevrimdışı kaydedildi — bağlantı gelince gönderilecek.");
+      } else {
+        const { error } = await supabase.from("food_logs").insert(payload);
+        if (error) throw error;
+        toast.success("Günlüğe eklendi.");
+      }
+
       setDescription("");
       setPhotoFile(null);
       setPhotoPreview(null);
       setAiResult(null);
       setPlanProgress(null);
       if (fileRef.current) fileRef.current.value = "";
-      await loadLogs(clientId);
+      if (!offline) await loadLogs(clientId);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {

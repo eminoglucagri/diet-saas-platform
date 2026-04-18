@@ -4,6 +4,7 @@ import { Home, ClipboardList, LineChart, MessageCircle, UtensilsCrossed, ChefHat
 import { useAuth } from "@/hooks/use-auth";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { OfflineBadge } from "@/components/pwa/OfflineBadge";
 
 export const Route = createFileRoute("/panel")({
   head: () => ({ meta: [{ title: "Danışan Paneli" }, { name: "robots", content: "noindex" }] }),
@@ -142,6 +143,8 @@ function PanelLayout() {
           })}
         </ul>
       </nav>
+
+      <OfflineBadge />
     </div>
   );
 }

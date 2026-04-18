@@ -12,6 +12,7 @@ import { SiteSettingsProvider } from "@/hooks/use-site-settings";
 import { Toaster } from "@/components/ui/sonner";
 import { registerPwa } from "@/lib/pwa-register";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { bindAutoFlush } from "@/lib/outbox";
 
 function NotFoundComponent() {
   return (
@@ -109,6 +110,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   useEffect(() => {
     registerPwa();
+    bindAutoFlush();
   }, []);
 
   return (
