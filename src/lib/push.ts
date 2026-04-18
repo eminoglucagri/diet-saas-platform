@@ -129,16 +129,18 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
   console.log("[push] keys ready", { p256dhLen: p256dh.length, authLen: auth.length });
 
   const { error } = await withTimeout(
-    supabase.from("push_subscriptions").upsert(
-      {
-        user_id: userId,
-        endpoint: sub.endpoint,
-        p256dh,
-        auth,
-        user_agent: navigator.userAgent.slice(0, 500),
-        last_used_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,endpoint" },
+    Promise.resolve(
+      supabase.from("push_subscriptions").upsert(
+        {
+          user_id: userId,
+          endpoint: sub.endpoint,
+          p256dh,
+          auth,
+          user_agent: navigator.userAgent.slice(0, 500),
+          last_used_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,endpoint" },
+      ),
     ),
     10000,
     "Veritabanı kaydı",
