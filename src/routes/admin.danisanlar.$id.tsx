@@ -24,19 +24,31 @@ function ClientDetail() {
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
+  const [silentStreak, setSilentStreak] = useState<number>(0);
   const [newMeas, setNewMeas] = useState({ weight_kg: "", body_fat_pct: "", waist_cm: "", hip_cm: "" });
   const [newNote, setNewNote] = useState("");
+  const fetchEngagement = useServerFn(getEngagementSeries);
 
-  async function load() {
+  const load = useCallback(async () => {
     const [c, m, n, p] = await Promise.all([
       supabase.from("clients").select("*").eq("id", id).single(),
       supabase.from("measurements").select("*").eq("client_id", id).order("measured_at"),
       supabase.from("session_notes").select("*").eq("client_id", id).order("session_date", { ascending: false }),
-      supabase.from("diet_plans").select("id,title,daily_calorie_target,is_active,ai_generated,phase,created_at,plan_data,medical_review_required,method:diet_methods(name,category)").eq("client_id", id).order("created_at", { ascending: false }),
+      supabase.from("diet_plans").select("id,title,status,daily_calorie_target,is_active,ai_generated,phase,created_at,plan_data,medical_review_required,method:diet_methods(name,category)").eq("client_id", id).order("created_at", { ascending: false }),
     ]);
     setClient(c.data); setMeasurements(m.data ?? []); setNotes(n.data ?? []); setPlans(p.data ?? []);
-  }
-  useEffect(() => { load(); }, [id]);
+  }, [id]);
+
+  const loadEngagement = useCallback(async () => {
+    try {
+      const res = await fetchEngagement({ data: { clientId: id, days: 30 } });
+      setSilentStreak(res.stats.silent_streak);
+    } catch {
+      // silent fail; heatmap component will show its own error
+    }
+  }, [fetchEngagement, id]);
+
+  useEffect(() => { load(); loadEngagement(); }, [load, loadEngagement]);
 
   async function addMeasurement(e: React.FormEvent) {
     e.preventDefault();
