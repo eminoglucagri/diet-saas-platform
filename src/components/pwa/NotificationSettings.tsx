@@ -162,38 +162,45 @@ export function NotificationSettings({ userId }: { userId: string }) {
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          {subscribed ? (
-            <Bell className="mt-0.5 h-5 w-5 text-brand" />
-          ) : (
-            <BellOff className="mt-0.5 h-5 w-5 text-muted-foreground" />
-          )}
-          <div>
-            <h2 className="text-sm font-semibold">Push bildirimleri</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {subscribed
-                ? "Bu cihazda aktif"
-                : permission === "denied"
-                  ? "Tarayıcı izninizi reddetmiş — ayarlardan açmanız gerekiyor"
-                  : "Önemli güncellemeler için bildirim alın"}
-            </p>
+      {!subscribed ? (
+        <div className="flex flex-col items-center text-center">
+          <div className="relative mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand/10">
+            <Bell className="h-7 w-7 text-brand" />
+            <span className="absolute right-0 top-0 flex h-3 w-3">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-brand" />
+            </span>
           </div>
+          <h2 className="text-base font-semibold">Bildirimleri aç</h2>
+          <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+            {permission === "denied"
+              ? "Tarayıcı izninizi reddetmiş. Telefon ayarlarından bu sitenin bildirim iznini açıp tekrar deneyin."
+              : "Randevu hatırlatmaları, diyetisyen mesajları ve haftalık özetler için bildirim al."}
+          </p>
+          <Button
+            size="lg"
+            onClick={handleEnable}
+            disabled={loading || permission === "denied"}
+            className="mt-4 w-full max-w-xs"
+          >
+            <Bell className="mr-2 h-4 w-4" />
+            {loading ? "Açılıyor..." : "Bildirimleri aç"}
+          </Button>
         </div>
-        {subscribed ? (
+      ) : (
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <Bell className="mt-0.5 h-5 w-5 text-brand" />
+            <div>
+              <h2 className="text-sm font-semibold">Push bildirimleri</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Bu cihazda aktif</p>
+            </div>
+          </div>
           <Button size="sm" variant="outline" onClick={handleDisable} disabled={loading}>
             Kapat
           </Button>
-        ) : (
-          <Button
-            size="sm"
-            onClick={handleEnable}
-            disabled={loading || permission === "denied"}
-          >
-            Aç
-          </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {subscribed && (
         <>
