@@ -35,20 +35,45 @@ function AppointmentsPage() {
   }
   useEffect(() => { load(); }, []);
 
-  async function notifyClient(appt: any, link: string | null) {
+  async function notifyClient(appt: any, link: string | null, kind: "confirmed" | "cancelled" = "confirmed") {
     if (!appt.client_id || !user) return;
     const time = appt.start_time.slice(0, 5);
     const date = new Date(appt.appointment_date).toLocaleDateString("tr-TR");
     const linkPart = appt.type === "online" && link ? `\n\nGörüşme linki: ${link}` : "";
-    const content = `✅ Randevunuz onaylandı: ${date} · ${time} (${appt.type === "online" ? "Online" : "Yüz yüze"}).${linkPart}`;
+    const content =
+      kind === "confirmed"
+        ? `✅ Randevunuz onaylandı: ${date} · ${time} (${appt.type === "online" ? "Online" : "Yüz yüze"}).${linkPart}`
+        : `❌ Randevunuz iptal edildi: ${date} · ${time}. Yeni bir randevu için bizimle iletişime geçin.`;
     await supabase.from("messages").insert({
       client_id: appt.client_id,
       sender_id: user.id,
       sender_role: "dietitian",
       content,
-      attachment_type: "system_confirmation",
-      attachment_url: `appointment-confirmed:${appt.id}`,
+      attachment_type: kind === "confirmed" ? "system_confirmation" : "system_cancellation",
+      attachment_url: `appointment-${kind}:${appt.id}`,
     });
+
+    // Push notification (non-blocking)
+    void (async () => {
+      try {
+        const { data: c } = await supabase
+          .from("clients")
+          .select("user_id")
+          .eq("id", appt.client_id)
+          .maybeSingle();
+        if (!c?.user_id) return;
+        const { sendPush } = await import("@/lib/push");
+        await sendPush({
+          user_id: c.user_id,
+          type: kind === "confirmed" ? "appointment_confirmed" : "appointment_cancelled",
+          title: kind === "confirmed" ? "Randevunuz onaylandı ✅" : "Randevunuz iptal edildi",
+          body: `${date} · ${time}${kind === "confirmed" && appt.type === "online" ? " (Online)" : ""}`,
+          url: kind === "confirmed" && appt.type === "online" && link ? link : "/panel",
+          tag: `appt-${kind}-${appt.id}`,
+          ignore_quiet_hours: true,
+        });
+      } catch (_) { /* ignore */ }
+    })();
   }
 
   async function setStatus(id: string, status: "pending" | "confirmed" | "completed" | "cancelled") {
