@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/diyet-planlari/yeni")({
-  validateSearch: (s: Record<string, unknown>) => ({ clientId: (s.clientId as string) ?? "" }),
+  validateSearch: (s: Record<string, unknown>) => ({ clientId: (s.clientId as string) ?? "", methodCode: (s.methodCode as string) ?? "" }),
   component: NewPlanWizard,
 });
 
@@ -52,18 +52,19 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 function NewPlanWizard() {
-  const { clientId: presetId } = Route.useSearch();
+  const { clientId: presetId, methodCode: presetMethod } = Route.useSearch();
   const nav = useNavigate();
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const [clients, setClients] = useState<Client[]>([]);
   const [methods, setMethods] = useState<Method[]>([]);
   const [clientId, setClientId] = useState(presetId);
-  const [methodCode, setMethodCode] = useState<string>("");
+  const [methodCode, setMethodCode] = useState<string>(presetMethod);
   const [phase, setPhase] = useState<string>("");
   const [calories, setCalories] = useState("1800");
   const [extraNotes, setExtraNotes] = useState("");
   const [customNotes, setCustomNotes] = useState("");
+  const [deactivatePrev, setDeactivatePrev] = useState(true);
   const [busy, setBusy] = useState(false);
   const [suitabilities, setSuitabilities] = useState<Suitability[]>([]);
   const [evaluating, setEvaluating] = useState(false);
@@ -132,6 +133,11 @@ function NewPlanWizard() {
       // Validation sonucunu plan_data içine göm — uyum rozeti için
       const planWithValidation = { ...data.plan, validation: v ?? null };
 
+      // Önceki aktif planı pasifleştir
+      if (deactivatePrev) {
+        await supabase.from("diet_plans").update({ is_active: false }).eq("client_id", clientId).eq("is_active", true);
+      }
+
       const ins = await supabase.from("diet_plans").insert({
         client_id: clientId,
         title: data.plan.title ?? `${method.name} Planı`,
@@ -142,6 +148,7 @@ function NewPlanWizard() {
         fat_g: data.plan.fat_g ?? null,
         plan_data: planWithValidation,
         ai_generated: true,
+        is_active: true,
         method_id: method.id,
         method_customizations: { notes: customNotes },
         phase: phase || null,
@@ -149,7 +156,12 @@ function NewPlanWizard() {
       }).select().single();
       if (ins.error) throw ins.error;
       toast.success("Plan oluşturuldu");
-      nav({ to: "/admin/diyet-planlari/$id", params: { id: ins.data.id } });
+      // Danışan profilinden geldiyse oraya geri dön
+      if (presetId) {
+        nav({ to: "/admin/danisanlar/$id", params: { id: presetId } });
+      } else {
+        nav({ to: "/admin/diyet-planlari/$id", params: { id: ins.data.id } });
+      }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Hata";
       toast.error(msg);
