@@ -143,6 +143,8 @@ function PanelLayout() {
           })}
         </ul>
       </nav>
+
+      <OfflineBadge />
     </div>
   );
 }
