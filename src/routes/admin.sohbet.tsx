@@ -134,15 +134,39 @@ function AdminChat() {
   async function send() {
     if (!activeId || !user || !text.trim()) return;
     setSending(true);
+    const content = text.trim();
     const { error } = await supabase.from("messages").insert({
       client_id: activeId,
       sender_id: user.id,
       sender_role: "dietitian",
-      content: text.trim(),
+      content,
     });
     setSending(false);
     if (error) return toast.error(error.message);
     setText("");
+
+    // Fire-and-forget push to the client (non-blocking)
+    void (async () => {
+      try {
+        const { data: c } = await supabase
+          .from("clients")
+          .select("user_id")
+          .eq("id", activeId)
+          .maybeSingle();
+        if (!c?.user_id) return;
+        const { sendPush } = await import("@/lib/push");
+        await sendPush({
+          user_id: c.user_id,
+          type: "new_message",
+          title: "Yeni mesaj",
+          body: content.length > 80 ? content.slice(0, 77) + "..." : content,
+          url: "/panel/sohbet",
+          tag: `chat-${activeId}`,
+        });
+      } catch (_) {
+        /* ignore push errors */
+      }
+    })();
   }
 
   async function saveComment(logId: string) {
