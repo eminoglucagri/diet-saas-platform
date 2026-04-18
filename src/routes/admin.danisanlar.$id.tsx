@@ -86,6 +86,8 @@ function ClientDetail() {
         <Info label="Doğum" value={client.birth_date ?? "—"} />
       </div>
 
+      <MethodSuitabilityWidget clientId={id} />
+
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold">Ölçüm geçmişi</h2>
         {measurements.length > 0 ? (
