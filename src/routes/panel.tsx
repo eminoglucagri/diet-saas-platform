@@ -121,7 +121,7 @@ function PanelLayout() {
 
       {/* Mobile bottom tab bar (md and below) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden">
-        <ul className="mx-auto grid max-w-md grid-cols-7">
+        <ul className="mx-auto grid max-w-md grid-cols-8">
           {tabs.map((t) => {
             const active = isActive(t.to);
             const Icon = t.icon;

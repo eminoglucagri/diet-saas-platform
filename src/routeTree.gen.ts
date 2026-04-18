@@ -36,6 +36,7 @@ import { Route as PanelProfilRouteImport } from './routes/panel.profil'
 import { Route as PanelOlcumlerRouteImport } from './routes/panel.olcumler'
 import { Route as PanelHedeflerRouteImport } from './routes/panel.hedefler'
 import { Route as PanelGunlukRouteImport } from './routes/panel.gunluk'
+import { Route as PanelBugunRouteImport } from './routes/panel.bugun'
 import { Route as PanelAsistanRouteImport } from './routes/panel.asistan'
 import { Route as KategoriSlugRouteImport } from './routes/kategori.$slug'
 import { Route as HesaplayicilarMakroRouteImport } from './routes/hesaplayicilar.makro'
@@ -198,6 +199,11 @@ const PanelHedeflerRoute = PanelHedeflerRouteImport.update({
 const PanelGunlukRoute = PanelGunlukRouteImport.update({
   id: '/gunluk',
   path: '/gunluk',
+  getParentRoute: () => PanelRoute,
+} as any)
+const PanelBugunRoute = PanelBugunRouteImport.update({
+  id: '/bugun',
+  path: '/bugun',
   getParentRoute: () => PanelRoute,
 } as any)
 const PanelAsistanRoute = PanelAsistanRouteImport.update({
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
+  '/panel/bugun': typeof PanelBugunRoute
   '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
@@ -423,6 +430,7 @@ export interface FileRoutesByTo {
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
+  '/panel/bugun': typeof PanelBugunRoute
   '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
@@ -481,6 +489,7 @@ export interface FileRoutesById {
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/kategori/$slug': typeof KategoriSlugRoute
   '/panel/asistan': typeof PanelAsistanRoute
+  '/panel/bugun': typeof PanelBugunRoute
   '/panel/gunluk': typeof PanelGunlukRoute
   '/panel/hedefler': typeof PanelHedeflerRoute
   '/panel/olcumler': typeof PanelOlcumlerRoute
@@ -540,6 +549,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
     | '/panel/asistan'
+    | '/panel/bugun'
     | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
     | '/panel/asistan'
+    | '/panel/bugun'
     | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
@@ -652,6 +663,7 @@ export interface FileRouteTypes {
     | '/hesaplayicilar/makro'
     | '/kategori/$slug'
     | '/panel/asistan'
+    | '/panel/bugun'
     | '/panel/gunluk'
     | '/panel/hedefler'
     | '/panel/olcumler'
@@ -900,6 +912,13 @@ declare module '@tanstack/react-router' {
       path: '/gunluk'
       fullPath: '/panel/gunluk'
       preLoaderRoute: typeof PanelGunlukRouteImport
+      parentRoute: typeof PanelRoute
+    }
+    '/panel/bugun': {
+      id: '/panel/bugun'
+      path: '/bugun'
+      fullPath: '/panel/bugun'
+      preLoaderRoute: typeof PanelBugunRouteImport
       parentRoute: typeof PanelRoute
     }
     '/panel/asistan': {
@@ -1169,6 +1188,7 @@ const PanelPlanIdRouteWithChildren = PanelPlanIdRoute._addFileChildren(
 
 interface PanelRouteChildren {
   PanelAsistanRoute: typeof PanelAsistanRoute
+  PanelBugunRoute: typeof PanelBugunRoute
   PanelGunlukRoute: typeof PanelGunlukRoute
   PanelHedeflerRoute: typeof PanelHedeflerRoute
   PanelOlcumlerRoute: typeof PanelOlcumlerRoute
@@ -1183,6 +1203,7 @@ interface PanelRouteChildren {
 
 const PanelRouteChildren: PanelRouteChildren = {
   PanelAsistanRoute: PanelAsistanRoute,
+  PanelBugunRoute: PanelBugunRoute,
   PanelGunlukRoute: PanelGunlukRoute,
   PanelHedeflerRoute: PanelHedeflerRoute,
   PanelOlcumlerRoute: PanelOlcumlerRoute,

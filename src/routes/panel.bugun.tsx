@@ -200,7 +200,7 @@ function BugunPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <PauseCircle className="h-5 w-5 text-warning" /> Planın duraklatıldı
+              <PauseCircle className="h-5 w-5 text-amber-500" /> Planın duraklatıldı
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-muted-foreground">
