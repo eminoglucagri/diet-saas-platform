@@ -124,7 +124,14 @@ function BugunPage() {
   const handleAction = async (
     meal: Meal,
     action: "followed" | "deviated" | "skipped",
-    extras: { actualKcal?: number; notes?: string } = {}
+    extras: {
+      actualKcal?: number;
+      actualProteinG?: number;
+      actualCarbsG?: number;
+      actualFatG?: number;
+      notes?: string;
+      foodLogId?: string;
+    } = {}
   ) => {
     setActingId(meal.id);
     try {
@@ -133,10 +140,13 @@ function BugunPage() {
           scheduleId: meal.id,
           action,
           actualKcal: extras.actualKcal,
+          actualProteinG: extras.actualProteinG,
+          actualCarbsG: extras.actualCarbsG,
+          actualFatG: extras.actualFatG,
           notes: extras.notes,
+          foodLogId: extras.foodLogId,
         },
       });
-      // Adapt + summary in background
       const adaptResult = await adapt({ data: {} });
       if (adaptResult.adapted && adaptResult.adapted.length > 0) {
         toast.info(`${adaptResult.adapted.length} öğünün kalan plana göre yeniden ayarlandı`);
