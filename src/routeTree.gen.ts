@@ -51,6 +51,7 @@ import { Route as HesaplayicilarBmrRouteImport } from './routes/hesaplayicilar.b
 import { Route as HesaplayicilarBkiRouteImport } from './routes/hesaplayicilar.bki'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AdminSohbetRouteImport } from './routes/admin.sohbet'
+import { Route as AdminBildirimGonderRouteImport } from './routes/admin.bildirim-gonder'
 import { Route as PanelPlanIndexRouteImport } from './routes/panel.plan.index'
 import { Route as AdminYorumlarIndexRouteImport } from './routes/admin.yorumlar.index'
 import { Route as AdminTariflerIndexRouteImport } from './routes/admin.tarifler.index'
@@ -283,6 +284,11 @@ const AdminSohbetRoute = AdminSohbetRouteImport.update({
   path: '/sohbet',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBildirimGonderRoute = AdminBildirimGonderRouteImport.update({
+  id: '/bildirim-gonder',
+  path: '/bildirim-gonder',
+  getParentRoute: () => AdminRoute,
+} as any)
 const PanelPlanIndexRoute = PanelPlanIndexRouteImport.update({
   id: '/plan/',
   path: '/plan/',
@@ -398,6 +404,7 @@ export interface FileRoutesByFullPath {
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
+  '/admin/bildirim-gonder': typeof AdminBildirimGonderRoute
   '/admin/sohbet': typeof AdminSohbetRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
@@ -459,6 +466,7 @@ export interface FileRoutesByTo {
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
+  '/admin/bildirim-gonder': typeof AdminBildirimGonderRoute
   '/admin/sohbet': typeof AdminSohbetRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
@@ -523,6 +531,7 @@ export interface FileRoutesById {
   '/randevu': typeof RandevuRoute
   '/sss': typeof SssRoute
   '/tarifler': typeof TariflerRoute
+  '/admin/bildirim-gonder': typeof AdminBildirimGonderRoute
   '/admin/sohbet': typeof AdminSohbetRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
@@ -588,6 +597,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sss'
     | '/tarifler'
+    | '/admin/bildirim-gonder'
     | '/admin/sohbet'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
@@ -649,6 +659,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sss'
     | '/tarifler'
+    | '/admin/bildirim-gonder'
     | '/admin/sohbet'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
@@ -712,6 +723,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sss'
     | '/tarifler'
+    | '/admin/bildirim-gonder'
     | '/admin/sohbet'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
@@ -1086,6 +1098,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSohbetRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/bildirim-gonder': {
+      id: '/admin/bildirim-gonder'
+      path: '/bildirim-gonder'
+      fullPath: '/admin/bildirim-gonder'
+      preLoaderRoute: typeof AdminBildirimGonderRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/panel/plan/': {
       id: '/panel/plan/'
       path: '/plan'
@@ -1223,6 +1242,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminBildirimGonderRoute: typeof AdminBildirimGonderRoute
   AdminSohbetRoute: typeof AdminSohbetRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminBlogIdRoute: typeof AdminBlogIdRoute
@@ -1244,6 +1264,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminBildirimGonderRoute: AdminBildirimGonderRoute,
   AdminSohbetRoute: AdminSohbetRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminBlogIdRoute: AdminBlogIdRoute,
