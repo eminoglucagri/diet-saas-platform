@@ -1,21 +1,23 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { getClientContext, buildContextPrompt } from "../_shared/client-context.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { messages, client_context } = await req.json();
+    const { messages } = await req.json();
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) throw new Error("LOVABLE_API_KEY missing");
 
-    const ctxStr = client_context
-      ? `\n\nDANIŞAN BAĞLAMI (gizli, sadece sen biliyorsun):\n${JSON.stringify(client_context).slice(0, 3000)}`
-      : "";
+    const ctx = await getClientContext(req.headers.get("Authorization"));
+    const ctxStr = buildContextPrompt(ctx);
 
     const system = `Sen "NutriAI", bir diyetisyen kliniğinde danışanlara yardımcı olan empatik, profesyonel bir AI asistanısın.
 - Türkçe, sıcak ve net konuş.
 - Tıbbi tavsiye verme; ciddi konularda diyetisyene yönlendir ("Bu konuyu randevuda diyetisyeninizle paylaşmanızı öneririm").
-- Danışanın aktif diyet planı/hedefi varsa ona uygun öneriler ver.
+- Danışanın aktif diyet planı/hedefi varsa ona uygun, plan kalori-makrolarına referansla öneriler ver.
+- "Bunu yiyebilir miyim?" gibi sorulara plan bağlamında ve günün kalan kalori bütçesine göre cevap ver.
+- Alerjilere ve sağlık durumlarına KESİNLİKLE uy.
 - Kısa, uygulanabilir cevaplar ver.${ctxStr}`;
 
     const upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
