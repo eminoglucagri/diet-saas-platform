@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TariflerRouteImport } from './routes/tarifler'
+import { Route as SssRouteImport } from './routes/sss'
 import { Route as RandevuRouteImport } from './routes/randevu'
 import { Route as OnDegerlendirmeRouteImport } from './routes/on-degerlendirme'
 import { Route as KvkkRouteImport } from './routes/kvkk'
@@ -26,6 +28,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as PanelIndexRouteImport } from './routes/panel.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as KategoriSlugRouteImport } from './routes/kategori.$slug'
 import { Route as HesaplayicilarMakroRouteImport } from './routes/hesaplayicilar.makro'
 import { Route as HesaplayicilarKaloriRouteImport } from './routes/hesaplayicilar.kalori'
 import { Route as HesaplayicilarIdealKiloRouteImport } from './routes/hesaplayicilar.ideal-kilo'
@@ -48,6 +51,16 @@ import { Route as AdminDanisanlarIdRouteImport } from './routes/admin.danisanlar
 import { Route as AdminBlogYeniRouteImport } from './routes/admin.blog.yeni'
 import { Route as AdminBlogIdRouteImport } from './routes/admin.blog.$id'
 
+const TariflerRoute = TariflerRouteImport.update({
+  id: '/tarifler',
+  path: '/tarifler',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SssRoute = SssRouteImport.update({
+  id: '/sss',
+  path: '/sss',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RandevuRoute = RandevuRouteImport.update({
   id: '/randevu',
   path: '/randevu',
@@ -132,6 +145,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const KategoriSlugRoute = KategoriSlugRouteImport.update({
+  id: '/kategori/$slug',
+  path: '/kategori/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const HesaplayicilarMakroRoute = HesaplayicilarMakroRouteImport.update({
   id: '/makro',
@@ -255,12 +273,15 @@ export interface FileRoutesByFullPath {
   '/kvkk': typeof KvkkRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/randevu': typeof RandevuRoute
+  '/sss': typeof SssRoute
+  '/tarifler': typeof TariflerRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
   '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/kategori/$slug': typeof KategoriSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -294,12 +315,15 @@ export interface FileRoutesByTo {
   '/kvkk': typeof KvkkRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/randevu': typeof RandevuRoute
+  '/sss': typeof SssRoute
+  '/tarifler': typeof TariflerRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
   '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/kategori/$slug': typeof KategoriSlugRoute
   '/admin': typeof AdminIndexRoute
   '/panel': typeof PanelIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
@@ -335,12 +359,15 @@ export interface FileRoutesById {
   '/kvkk': typeof KvkkRoute
   '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/randevu': typeof RandevuRoute
+  '/sss': typeof SssRoute
+  '/tarifler': typeof TariflerRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
   '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
   '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
   '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
   '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
+  '/kategori/$slug': typeof KategoriSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -377,12 +404,15 @@ export interface FileRouteTypes {
     | '/kvkk'
     | '/on-degerlendirme'
     | '/randevu'
+    | '/sss'
+    | '/tarifler'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
     | '/hesaplayicilar/bmr'
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/kategori/$slug'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -416,12 +446,15 @@ export interface FileRouteTypes {
     | '/kvkk'
     | '/on-degerlendirme'
     | '/randevu'
+    | '/sss'
+    | '/tarifler'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
     | '/hesaplayicilar/bmr'
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/kategori/$slug'
     | '/admin'
     | '/panel'
     | '/superadmin'
@@ -456,12 +489,15 @@ export interface FileRouteTypes {
     | '/kvkk'
     | '/on-degerlendirme'
     | '/randevu'
+    | '/sss'
+    | '/tarifler'
     | '/blog/$slug'
     | '/hesaplayicilar/bki'
     | '/hesaplayicilar/bmr'
     | '/hesaplayicilar/ideal-kilo'
     | '/hesaplayicilar/kalori'
     | '/hesaplayicilar/makro'
+    | '/kategori/$slug'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -497,12 +533,29 @@ export interface RootRouteChildren {
   KvkkRoute: typeof KvkkRoute
   OnDegerlendirmeRoute: typeof OnDegerlendirmeRoute
   RandevuRoute: typeof RandevuRoute
+  SssRoute: typeof SssRoute
+  TariflerRoute: typeof TariflerRoute
+  KategoriSlugRoute: typeof KategoriSlugRoute
   PanelIndexRoute: typeof PanelIndexRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/tarifler': {
+      id: '/tarifler'
+      path: '/tarifler'
+      fullPath: '/tarifler'
+      preLoaderRoute: typeof TariflerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sss': {
+      id: '/sss'
+      path: '/sss'
+      fullPath: '/sss'
+      preLoaderRoute: typeof SssRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/randevu': {
       id: '/randevu'
       path: '/randevu'
@@ -621,6 +674,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/kategori/$slug': {
+      id: '/kategori/$slug'
+      path: '/kategori/$slug'
+      fullPath: '/kategori/$slug'
+      preLoaderRoute: typeof KategoriSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/hesaplayicilar/makro': {
       id: '/hesaplayicilar/makro'
@@ -857,6 +917,9 @@ const rootRouteChildren: RootRouteChildren = {
   KvkkRoute: KvkkRoute,
   OnDegerlendirmeRoute: OnDegerlendirmeRoute,
   RandevuRoute: RandevuRoute,
+  SssRoute: SssRoute,
+  TariflerRoute: TariflerRoute,
+  KategoriSlugRoute: KategoriSlugRoute,
   PanelIndexRoute: PanelIndexRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
 }

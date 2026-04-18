@@ -166,6 +166,42 @@ export type Database = {
         }
         Relationships: []
       }
+      badges: {
+        Row: {
+          code: string
+          created_at: string
+          criteria: Json
+          description: string | null
+          display_order: number
+          icon: string | null
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          criteria?: Json
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          criteria?: Json
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
       blog_posts: {
         Row: {
           author_id: string | null
@@ -500,6 +536,130 @@ export type Database = {
           },
         ]
       }
+      food_logs: {
+        Row: {
+          ai_analyzed: boolean
+          ai_confidence: number | null
+          calories: number | null
+          carbs_g: number | null
+          client_id: string
+          created_at: string
+          description: string | null
+          dietitian_comment: string | null
+          dietitian_commented_at: string | null
+          fat_g: number | null
+          id: string
+          log_date: string
+          meal_type: Database["public"]["Enums"]["meal_type"]
+          photo_url: string | null
+          protein_g: number | null
+          updated_at: string
+        }
+        Insert: {
+          ai_analyzed?: boolean
+          ai_confidence?: number | null
+          calories?: number | null
+          carbs_g?: number | null
+          client_id: string
+          created_at?: string
+          description?: string | null
+          dietitian_comment?: string | null
+          dietitian_commented_at?: string | null
+          fat_g?: number | null
+          id?: string
+          log_date?: string
+          meal_type?: Database["public"]["Enums"]["meal_type"]
+          photo_url?: string | null
+          protein_g?: number | null
+          updated_at?: string
+        }
+        Update: {
+          ai_analyzed?: boolean
+          ai_confidence?: number | null
+          calories?: number | null
+          carbs_g?: number | null
+          client_id?: string
+          created_at?: string
+          description?: string | null
+          dietitian_comment?: string | null
+          dietitian_commented_at?: string | null
+          fat_g?: number | null
+          id?: string
+          log_date?: string
+          meal_type?: Database["public"]["Enums"]["meal_type"]
+          photo_url?: string | null
+          protein_g?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_logs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          achieved_at: string | null
+          client_id: string
+          created_at: string
+          description: string | null
+          goal_type: Database["public"]["Enums"]["goal_type"]
+          id: string
+          start_date: string
+          start_value: number | null
+          status: Database["public"]["Enums"]["goal_status"]
+          target_date: string | null
+          target_value: number | null
+          title: string
+          unit: string | null
+          updated_at: string
+        }
+        Insert: {
+          achieved_at?: string | null
+          client_id: string
+          created_at?: string
+          description?: string | null
+          goal_type?: Database["public"]["Enums"]["goal_type"]
+          id?: string
+          start_date?: string
+          start_value?: number | null
+          status?: Database["public"]["Enums"]["goal_status"]
+          target_date?: string | null
+          target_value?: number | null
+          title: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          achieved_at?: string | null
+          client_id?: string
+          created_at?: string
+          description?: string | null
+          goal_type?: Database["public"]["Enums"]["goal_type"]
+          id?: string
+          start_date?: string
+          start_value?: number | null
+          status?: Database["public"]["Enums"]["goal_status"]
+          target_date?: string | null
+          target_value?: number | null
+          title?: string
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goals_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kvkk_consents: {
         Row: {
           consent_text_version: string
@@ -594,6 +754,50 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "measurements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          attachment_type: string | null
+          attachment_url: string | null
+          client_id: string
+          content: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+          sender_role: string
+        }
+        Insert: {
+          attachment_type?: string | null
+          attachment_url?: string | null
+          client_id: string
+          content: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          attachment_type?: string | null
+          attachment_url?: string | null
+          client_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_client_id_fkey"
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
@@ -870,6 +1074,45 @@ export type Database = {
         }
         Relationships: []
       }
+      user_badges: {
+        Row: {
+          awarded_at: string
+          badge_id: string
+          client_id: string
+          id: string
+          notes: string | null
+        }
+        Insert: {
+          awarded_at?: string
+          badge_id: string
+          client_id: string
+          id?: string
+          notes?: string | null
+        }
+        Update: {
+          awarded_at?: string
+          badge_id?: string
+          client_id?: string
+          id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_badges_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -891,6 +1134,44 @@ export type Database = {
         }
         Relationships: []
       }
+      water_logs: {
+        Row: {
+          client_id: string
+          created_at: string
+          glasses: number
+          goal_glasses: number
+          id: string
+          log_date: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          glasses?: number
+          goal_glasses?: number
+          id?: string
+          log_date?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          glasses?: number
+          goal_glasses?: number
+          id?: string
+          log_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "water_logs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -910,6 +1191,22 @@ export type Database = {
       appointment_status: "pending" | "confirmed" | "completed" | "cancelled"
       appointment_type: "online" | "in_person"
       gender_type: "male" | "female" | "other" | "prefer_not_to_say"
+      goal_status: "active" | "achieved" | "abandoned"
+      goal_type:
+        | "weight"
+        | "waist"
+        | "body_fat"
+        | "water"
+        | "steps"
+        | "habit"
+        | "custom"
+      meal_type:
+        | "breakfast"
+        | "morning_snack"
+        | "lunch"
+        | "afternoon_snack"
+        | "dinner"
+        | "evening_snack"
       post_status: "draft" | "published" | "scheduled"
     }
     CompositeTypes: {
@@ -1042,6 +1339,24 @@ export const Constants = {
       appointment_status: ["pending", "confirmed", "completed", "cancelled"],
       appointment_type: ["online", "in_person"],
       gender_type: ["male", "female", "other", "prefer_not_to_say"],
+      goal_status: ["active", "achieved", "abandoned"],
+      goal_type: [
+        "weight",
+        "waist",
+        "body_fat",
+        "water",
+        "steps",
+        "habit",
+        "custom",
+      ],
+      meal_type: [
+        "breakfast",
+        "morning_snack",
+        "lunch",
+        "afternoon_snack",
+        "dinner",
+        "evening_snack",
+      ],
       post_status: ["draft", "published", "scheduled"],
     },
   },
