@@ -142,6 +142,7 @@ function NewClient() {
             </select>
           </div>
           <div><Label>Boy (cm)</Label><Input type="number" value={form.height_cm} onChange={(e) => set("height_cm", e.target.value)} /></div>
+          <div><Label>Kilo (kg)</Label><Input type="number" step="0.1" value={form.weight_kg} onChange={(e) => set("weight_kg", e.target.value)} placeholder="Örn. 72.5" /></div>
           <div className="md:col-span-2"><Label>Hedef</Label><Input value={form.goal} onChange={(e) => set("goal", e.target.value)} placeholder="Örn. 8 kg vermek" /></div>
           <div className="md:col-span-2"><Label>Alerjiler (virgülle ayır)</Label><Input value={form.allergies} onChange={(e) => set("allergies", e.target.value)} placeholder="fındık, süt" /></div>
           <div className="md:col-span-2"><Label>Notlar</Label><Textarea rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></div>
