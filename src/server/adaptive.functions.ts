@@ -561,3 +561,115 @@ export const adaptNextWeekFn = createServerFn({ method: "POST" })
       reason: decision.reason,
     };
   });
+
+// ============================================
+// 8. Set plan status (pause / resume / archive) — staff only
+// ============================================
+export const setPlanStatus = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator(
+    (input: { planId: string; status: "active" | "paused" | "archived"; reason?: string }) => input
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+
+    // Verify staff role
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+    const isStaff = roles?.some((r) => r.role === "dietitian" || r.role === "super_admin");
+    if (!isStaff) throw new Error("Bu işlem için diyetisyen yetkisi gerekli");
+
+    const { data: plan, error: loadErr } = await supabase
+      .from("diet_plans")
+      .select("id, client_id, status, is_active")
+      .eq("id", data.planId)
+      .maybeSingle();
+    if (loadErr || !plan) throw new Error("Plan bulunamadı");
+
+    const { error } = await supabase
+      .from("diet_plans")
+      .update({
+        status: data.status,
+        is_active: data.status === "active",
+      })
+      .eq("id", data.planId);
+    if (error) throw new Error(`Plan güncellenemedi: ${error.message}`);
+
+    return { ok: true, planId: plan.id, from: plan.status, to: data.status };
+  });
+
+// ============================================
+// 9. Get 30-day engagement series for heatmap
+// ============================================
+export const getEngagementSeries = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator((input: { clientId: string; days?: number }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const clientId = await resolveClientId(supabase, userId, data.clientId);
+    const days = Math.min(Math.max(data.days ?? 30, 7), 90);
+
+    const today = new Date();
+    const from = new Date(today);
+    from.setUTCDate(from.getUTCDate() - (days - 1));
+    const fromIso = from.toISOString().slice(0, 10);
+    const toIso = today.toISOString().slice(0, 10);
+
+    const { data: rows } = await supabase
+      .from("daily_compliance_summary")
+      .select("summary_date, engagement_status, compliance_pct, deviation_kcal, meals_logged, meals_total")
+      .eq("client_id", clientId)
+      .gte("summary_date", fromIso)
+      .lte("summary_date", toIso)
+      .order("summary_date", { ascending: true });
+
+    // Build full date series with gaps as "no_data"
+    const map = new Map<string, (typeof rows)[number]>();
+    (rows ?? []).forEach((r) => map.set(r.summary_date, r));
+
+    const series: Array<{
+      date: string;
+      status: "engaged" | "partial" | "silent" | "no_data";
+      compliance_pct: number | null;
+      deviation_kcal: number | null;
+      meals_logged: number;
+      meals_total: number;
+    }> = [];
+    for (let i = 0; i < days; i++) {
+      const d = new Date(from);
+      d.setUTCDate(d.getUTCDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      const r = map.get(iso);
+      series.push({
+        date: iso,
+        status: (r?.engagement_status as "engaged" | "partial" | "silent" | undefined) ?? "no_data",
+        compliance_pct: r?.compliance_pct != null ? Number(r.compliance_pct) : null,
+        deviation_kcal: r?.deviation_kcal != null ? Number(r.deviation_kcal) : null,
+        meals_logged: r?.meals_logged ?? 0,
+        meals_total: r?.meals_total ?? 0,
+      });
+    }
+
+    // Compute current silent streak (trailing silent/no_data days)
+    let silentStreak = 0;
+    for (let i = series.length - 1; i >= 0; i--) {
+      if (series[i].status === "silent" || series[i].status === "no_data") silentStreak++;
+      else break;
+    }
+
+    const engaged = series.filter((s) => s.status === "engaged").length;
+    const partial = series.filter((s) => s.status === "partial").length;
+    const silent = series.filter((s) => s.status === "silent").length;
+    const noData = series.filter((s) => s.status === "no_data").length;
+
+    return {
+      clientId,
+      from: fromIso,
+      to: toIso,
+      days,
+      series,
+      stats: { engaged, partial, silent, no_data: noData, silent_streak: silentStreak },
+    };
+  });
