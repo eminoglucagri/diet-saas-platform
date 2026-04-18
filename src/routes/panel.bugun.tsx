@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, AlertCircle, SkipForward, Loader2, RefreshCw, Sparkles, Flame, PauseCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle, SkipForward, Loader2, RefreshCw, Sparkles, Flame, PauseCircle, Camera } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { MealPhotoDialog } from "@/components/panel/MealPhotoDialog";
 import {
   materializeDailySchedule,
   logMealAction,
