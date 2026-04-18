@@ -424,12 +424,14 @@ function MealCard({
   onFollowed,
   onSkipped,
   onDeviated,
+  onPhoto,
 }: {
   meal: Meal;
   busy: boolean;
   onFollowed: () => void;
   onSkipped: () => void;
   onDeviated: () => void;
+  onPhoto: () => void;
 }) {
   const isDone = meal.status !== "planned";
   const statusBadge = (() => {
