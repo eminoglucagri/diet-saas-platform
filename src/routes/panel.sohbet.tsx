@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ type Message = {
   content: string;
   created_at: string;
   read_at: string | null;
+  attachment_type: string | null;
 };
 
 function Chat() {
@@ -108,11 +109,21 @@ function Chat() {
           <ul className="space-y-2">
             {messages.map((m) => {
               const mine = m.sender_role === "client";
+              const isSystem = m.attachment_type === "system_summary";
               return (
                 <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-brand text-brand-foreground" : "bg-muted"}`}>
+                  <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+                    isSystem
+                      ? "border border-dashed border-brand/40 bg-brand/5 text-foreground"
+                      : mine ? "bg-brand text-brand-foreground" : "bg-muted"
+                  }`}>
+                    {isSystem && (
+                      <div className="mb-1 inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                        <Sparkles className="h-3 w-3" /> Otomatik özet
+                      </div>
+                    )}
                     <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                    <p className={`mt-1 text-[10px] ${mine ? "text-brand-foreground/70" : "text-muted-foreground"}`}>
+                    <p className={`mt-1 text-[10px] ${isSystem ? "text-muted-foreground" : mine ? "text-brand-foreground/70" : "text-muted-foreground"}`}>
                       {new Date(m.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
                     </p>
                   </div>
