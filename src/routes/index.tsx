@@ -61,19 +61,10 @@ const stats = [
   { value: "4.9/5", label: "Danışan memnuniyeti" },
 ];
 
-const testimonials = [
-  {
-    name: "Selin K.",
-    text: "Hayatımın en sürdürülebilir beslenme programını oluşturduk. Aç kalmadan, kendimi suçlamadan ilerliyorum.",
-  },
-  {
-    name: "Mert A.",
-    text: "Sporcu olarak performansımı artırırken sağlığımı da koruyabildim. Profesyonel ve içten bir yaklaşım.",
-  },
-  {
-    name: "Ayşegül D.",
-    text: "Online görüşmeler çok pratik. Haftalık takip sayesinde motivasyonum hiç düşmedi.",
-  },
+const fallbackTestimonials: Testimonial[] = [
+  { id: "f1", display_name: "Selin K.", rating: 5, title: null, content: "Hayatımın en sürdürülebilir beslenme programını oluşturduk. Aç kalmadan, kendimi suçlamadan ilerliyorum." },
+  { id: "f2", display_name: "Mert A.", rating: 5, title: null, content: "Sporcu olarak performansımı artırırken sağlığımı da koruyabildim. Profesyonel ve içten bir yaklaşım." },
+  { id: "f3", display_name: "Ayşegül D.", rating: 5, title: null, content: "Online görüşmeler çok pratik. Haftalık takip sayesinde motivasyonum hiç düşmedi." },
 ];
 
 function HomePage() {
