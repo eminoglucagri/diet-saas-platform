@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   Apple,
   Activity,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import { supabase } from "@/integrations/supabase/client";
 import heroImage from "@/assets/hero-dietitian.jpg";
 
 export const Route = createFileRoute("/")({
@@ -26,6 +28,8 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
+
+type Testimonial = { id: string; display_name: string; rating: number; title: string | null; content: string };
 
 const services = [
   {
