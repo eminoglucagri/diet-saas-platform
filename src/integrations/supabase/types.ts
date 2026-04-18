@@ -474,6 +474,174 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_compliance_summary: {
+        Row: {
+          client_id: string
+          compliance_pct: number | null
+          created_at: string
+          deviation_kcal: number | null
+          engagement_status: string
+          id: string
+          meals_deviated: number
+          meals_followed: number
+          meals_logged: number
+          meals_skipped: number
+          meals_total: number
+          plan_id: string | null
+          silent_days_streak: number
+          streak_day_number: number
+          summary_date: string
+          total_actual_kcal: number | null
+          total_planned_kcal: number | null
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          compliance_pct?: number | null
+          created_at?: string
+          deviation_kcal?: number | null
+          engagement_status?: string
+          id?: string
+          meals_deviated?: number
+          meals_followed?: number
+          meals_logged?: number
+          meals_skipped?: number
+          meals_total?: number
+          plan_id?: string | null
+          silent_days_streak?: number
+          streak_day_number?: number
+          summary_date: string
+          total_actual_kcal?: number | null
+          total_planned_kcal?: number | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          compliance_pct?: number | null
+          created_at?: string
+          deviation_kcal?: number | null
+          engagement_status?: string
+          id?: string
+          meals_deviated?: number
+          meals_followed?: number
+          meals_logged?: number
+          meals_skipped?: number
+          meals_total?: number
+          plan_id?: string | null
+          silent_days_streak?: number
+          streak_day_number?: number
+          summary_date?: string
+          total_actual_kcal?: number | null
+          total_planned_kcal?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_compliance_summary_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_compliance_summary_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "diet_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_meal_schedule: {
+        Row: {
+          actual_carbs_g: number | null
+          actual_fat_g: number | null
+          actual_kcal: number | null
+          actual_protein_g: number | null
+          adaptation_reason: string | null
+          adapted: boolean
+          adapted_from_kcal: number | null
+          client_id: string
+          created_at: string
+          food_log_id: string | null
+          id: string
+          meal_index: number
+          meal_type: Database["public"]["Enums"]["meal_type"]
+          plan_id: string
+          planned_carbs_g: number | null
+          planned_fat_g: number | null
+          planned_kcal: number | null
+          planned_name: string | null
+          planned_protein_g: number | null
+          schedule_date: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          actual_carbs_g?: number | null
+          actual_fat_g?: number | null
+          actual_kcal?: number | null
+          actual_protein_g?: number | null
+          adaptation_reason?: string | null
+          adapted?: boolean
+          adapted_from_kcal?: number | null
+          client_id: string
+          created_at?: string
+          food_log_id?: string | null
+          id?: string
+          meal_index: number
+          meal_type: Database["public"]["Enums"]["meal_type"]
+          plan_id: string
+          planned_carbs_g?: number | null
+          planned_fat_g?: number | null
+          planned_kcal?: number | null
+          planned_name?: string | null
+          planned_protein_g?: number | null
+          schedule_date: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          actual_carbs_g?: number | null
+          actual_fat_g?: number | null
+          actual_kcal?: number | null
+          actual_protein_g?: number | null
+          adaptation_reason?: string | null
+          adapted?: boolean
+          adapted_from_kcal?: number | null
+          client_id?: string
+          created_at?: string
+          food_log_id?: string | null
+          id?: string
+          meal_index?: number
+          meal_type?: Database["public"]["Enums"]["meal_type"]
+          plan_id?: string
+          planned_carbs_g?: number | null
+          planned_fat_g?: number | null
+          planned_kcal?: number | null
+          planned_name?: string | null
+          planned_protein_g?: number | null
+          schedule_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_meal_schedule_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_meal_schedule_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "diet_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       diet_methods: {
         Row: {
           ai_prompt_template: string | null
@@ -545,6 +713,7 @@ export type Database = {
       }
       diet_plans: {
         Row: {
+          adaptive_enabled: boolean
           ai_generated: boolean
           carbs_g: number | null
           client_id: string
@@ -562,10 +731,13 @@ export type Database = {
           plan_data: Json
           protein_g: number | null
           start_date: string | null
+          status: Database["public"]["Enums"]["diet_plan_status"]
           title: string
           updated_at: string
+          weekly_adaptive_enabled: boolean
         }
         Insert: {
+          adaptive_enabled?: boolean
           ai_generated?: boolean
           carbs_g?: number | null
           client_id: string
@@ -583,10 +755,13 @@ export type Database = {
           plan_data?: Json
           protein_g?: number | null
           start_date?: string | null
+          status?: Database["public"]["Enums"]["diet_plan_status"]
           title: string
           updated_at?: string
+          weekly_adaptive_enabled?: boolean
         }
         Update: {
+          adaptive_enabled?: boolean
           ai_generated?: boolean
           carbs_g?: number | null
           client_id?: string
@@ -604,8 +779,10 @@ export type Database = {
           plan_data?: Json
           protein_g?: number | null
           start_date?: string | null
+          status?: Database["public"]["Enums"]["diet_plan_status"]
           title?: string
           updated_at?: string
+          weekly_adaptive_enabled?: boolean
         }
         Relationships: [
           {
@@ -641,6 +818,7 @@ export type Database = {
           meal_type: Database["public"]["Enums"]["meal_type"]
           photo_url: string | null
           protein_g: number | null
+          schedule_id: string | null
           updated_at: string
         }
         Insert: {
@@ -659,6 +837,7 @@ export type Database = {
           meal_type?: Database["public"]["Enums"]["meal_type"]
           photo_url?: string | null
           protein_g?: number | null
+          schedule_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -677,6 +856,7 @@ export type Database = {
           meal_type?: Database["public"]["Enums"]["meal_type"]
           photo_url?: string | null
           protein_g?: number | null
+          schedule_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -685,6 +865,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_logs_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "daily_meal_schedule"
             referencedColumns: ["id"]
           },
         ]
@@ -789,6 +976,51 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: []
+      }
+      meal_compliance_events: {
+        Row: {
+          client_id: string
+          created_at: string
+          deviation_kcal: number | null
+          event_type: string
+          id: string
+          notes: string | null
+          schedule_id: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          deviation_kcal?: number | null
+          event_type: string
+          id?: string
+          notes?: string | null
+          schedule_id?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          deviation_kcal?: number | null
+          event_type?: string
+          id?: string
+          notes?: string | null
+          schedule_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_compliance_events_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_compliance_events_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "daily_meal_schedule"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       measurements: {
         Row: {
@@ -1316,6 +1548,75 @@ export type Database = {
           },
         ]
       }
+      weekly_compliance_summary: {
+        Row: {
+          adaptation_notes: string | null
+          adapted_for_next_week: boolean
+          client_id: string
+          compliance_pct: number | null
+          created_at: string
+          engaged_days: number
+          id: string
+          partial_days: number
+          plan_id: string | null
+          silent_days: number
+          total_actual_kcal: number | null
+          total_planned_kcal: number | null
+          updated_at: string
+          week_start: string
+          weekly_deviation_kcal: number | null
+        }
+        Insert: {
+          adaptation_notes?: string | null
+          adapted_for_next_week?: boolean
+          client_id: string
+          compliance_pct?: number | null
+          created_at?: string
+          engaged_days?: number
+          id?: string
+          partial_days?: number
+          plan_id?: string | null
+          silent_days?: number
+          total_actual_kcal?: number | null
+          total_planned_kcal?: number | null
+          updated_at?: string
+          week_start: string
+          weekly_deviation_kcal?: number | null
+        }
+        Update: {
+          adaptation_notes?: string | null
+          adapted_for_next_week?: boolean
+          client_id?: string
+          compliance_pct?: number | null
+          created_at?: string
+          engaged_days?: number
+          id?: string
+          partial_days?: number
+          plan_id?: string | null
+          silent_days?: number
+          total_actual_kcal?: number | null
+          total_planned_kcal?: number | null
+          updated_at?: string
+          week_start?: string
+          weekly_deviation_kcal?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_compliance_summary_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "weekly_compliance_summary_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "diet_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1338,6 +1639,7 @@ export type Database = {
       app_role: "super_admin" | "dietitian" | "client"
       appointment_status: "pending" | "confirmed" | "completed" | "cancelled"
       appointment_type: "online" | "in_person"
+      diet_plan_status: "active" | "paused" | "archived"
       gender_type: "male" | "female" | "other" | "prefer_not_to_say"
       goal_status: "active" | "achieved" | "abandoned"
       goal_type:
@@ -1487,6 +1789,7 @@ export const Constants = {
       app_role: ["super_admin", "dietitian", "client"],
       appointment_status: ["pending", "confirmed", "completed", "cancelled"],
       appointment_type: ["online", "in_person"],
+      diet_plan_status: ["active", "paused", "archived"],
       gender_type: ["male", "female", "other", "prefer_not_to_say"],
       goal_status: ["active", "achieved", "abandoned"],
       goal_type: [
