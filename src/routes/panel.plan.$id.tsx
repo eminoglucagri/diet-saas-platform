@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronLeft, Utensils } from "lucide-react";
+import { ChevronLeft, Utensils, ShoppingCart, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import jsPDF from "jspdf";
 
 export const Route = createFileRoute("/panel/plan/$id")({
   component: PlanDetail,
@@ -25,6 +28,7 @@ function PlanDetail() {
   const { id } = Route.useParams();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -37,6 +41,44 @@ function PlanDetail() {
       setLoading(false);
     })();
   }, [id]);
+
+  async function downloadShoppingList() {
+    if (!plan?.plan_data) return;
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-shopping-list", {
+        body: { plan_data: plan.plan_data },
+      });
+      if (error) throw error;
+      if (!data?.categories) throw new Error("Liste üretilemedi");
+      const doc = new jsPDF();
+      doc.setFont("helvetica");
+      doc.setFontSize(18);
+      doc.text("Haftalik Alisveris Listesi", 14, 20);
+      doc.setFontSize(11);
+      doc.setTextColor(100);
+      doc.text(plan.title, 14, 28);
+      doc.setTextColor(0);
+      let y = 40;
+      const norm = (s: string) => s.replace(/[şŞ]/g, "s").replace(/[ıİ]/g, "i").replace(/[ğĞ]/g, "g").replace(/[üÜ]/g, "u").replace(/[öÖ]/g, "o").replace(/[çÇ]/g, "c");
+      for (const cat of data.categories as { name: string; items: { name: string; quantity: string }[] }[]) {
+        if (y > 270) { doc.addPage(); y = 20; }
+        doc.setFontSize(13); doc.setFont("helvetica", "bold");
+        doc.text(norm(cat.name), 14, y); y += 7;
+        doc.setFontSize(10); doc.setFont("helvetica", "normal");
+        for (const it of cat.items) {
+          if (y > 280) { doc.addPage(); y = 20; }
+          doc.text(norm(`[ ] ${it.name} - ${it.quantity}`), 18, y); y += 6;
+        }
+        y += 4;
+      }
+      doc.save(`alisveris-listesi.pdf`);
+      toast.success("İndirildi");
+    } catch (e: any) {
+      toast.error(e.message ?? "Hata");
+    }
+    setBusy(false);
+  }
 
   if (loading) return <main className="mx-auto max-w-md px-4 pt-6 text-sm text-muted-foreground">Yükleniyor...</main>;
   if (!plan) return (
@@ -51,7 +93,12 @@ function PlanDetail() {
   return (
     <main className="mx-auto max-w-md px-4 pt-6">
       <Link to="/panel/plan" className="mb-3 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" /> Tüm planlar</Link>
-      <h1 className="text-xl font-bold">{plan.title}</h1>
+      <div className="flex items-start justify-between gap-2">
+        <h1 className="text-xl font-bold">{plan.title}</h1>
+        <Button onClick={downloadShoppingList} disabled={busy} size="sm" variant="outline" className="shrink-0">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
+        </Button>
+      </div>
       {plan.description && <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>}
 
       <div className="mt-4 grid grid-cols-4 gap-2 rounded-2xl border border-border bg-card p-3 text-center text-xs">
