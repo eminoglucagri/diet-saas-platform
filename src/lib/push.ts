@@ -63,6 +63,61 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   });
 }
 
+/**
+ * iOS Safari'de Notification.requestPermission() Promise'i bazen resolve olmuyor.
+ * Hem callback hem Promise API'sini deneyip, yanı sıra Notification.permission'ı
+ * polling ile takip edip yarış halinde çözüyoruz.
+ */
+function requestPermissionRobust(timeoutMs = 30000): Promise<NotificationPermission> {
+  return new Promise<NotificationPermission>((resolve, reject) => {
+    let settled = false;
+    const finish = (p: NotificationPermission | "error", err?: unknown) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(poll);
+      clearTimeout(killer);
+      if (p === "error") reject(err ?? new Error("İzin isteği başarısız"));
+      else resolve(p);
+    };
+
+    // 1) Polling — izin değişirse hemen yakala (iOS bug için kritik)
+    const initial = Notification.permission;
+    const poll = setInterval(() => {
+      const cur = Notification.permission;
+      if (cur !== initial && cur !== "default") finish(cur);
+    }, 300);
+
+    // 2) Promise + callback API — iOS bazılarında biri çalışmıyor
+    try {
+      const maybe = Notification.requestPermission((perm) => {
+        finish(perm as NotificationPermission);
+      });
+      if (maybe && typeof (maybe as Promise<NotificationPermission>).then === "function") {
+        (maybe as Promise<NotificationPermission>).then(
+          (p) => finish(p),
+          (e) => finish("error", e),
+        );
+      }
+    } catch (e) {
+      finish("error", e);
+    }
+
+    // 3) Hard timeout
+    const killer = setTimeout(() => {
+      // Son bir kez kontrol et — kullanıcı izin vermiş olabilir
+      const cur = Notification.permission;
+      if (cur !== "default") finish(cur);
+      else
+        finish(
+          "error",
+          new Error(
+            "İzin isteği yanıt vermedi. Sayfayı yenileyip 'Bildirimleri aç' butonuna tekrar basın.",
+          ),
+        );
+    }, timeoutMs);
+  });
+}
+
 export async function subscribePush(userId: string): Promise<PushSubscription | null> {
   console.log("[push] subscribe start", { userId, ua: navigator.userAgent });
 
@@ -71,23 +126,25 @@ export async function subscribePush(userId: string): Promise<PushSubscription | 
     throw new Error("Push notifications bu cihazda desteklenmiyor.");
   }
 
-  // iOS Safari bazen requestPermission'ı resolve etmiyor — mevcut izni önce kontrol et
+  // Service worker GERÇEKTEN kayıtlı mı kontrol et — yoksa subscribe sessizce takılır
+  const existingReg = await navigator.serviceWorker.getRegistration();
+  console.log("[push] existing registration?", !!existingReg, existingReg?.scope);
+  if (!existingReg) {
+    throw new Error(
+      "Service worker henüz kayıtlı değil. Lütfen sayfayı yenileyip birkaç saniye bekleyin, sonra tekrar deneyin. (PWA'yı ana ekrandan açtığınızdan emin olun.)",
+    );
+  }
+
   let permission: NotificationPermission = Notification.permission;
   console.log("[push] current permission:", permission);
 
   if (permission === "default") {
     try {
-      permission = await withTimeout(
-        Notification.requestPermission(),
-        15000,
-        "İzin isteği",
-      );
+      permission = await requestPermissionRobust(30000);
       console.log("[push] permission result:", permission);
     } catch (err) {
-      console.error("[push] requestPermission threw/timed out", err);
-      throw new Error(
-        "İzin isteği yanıtlanmadı. Sayfayı yenileyip tekrar deneyin. Eğer izin verdiyseniz tekrar 'Bildirimleri aç' butonuna basın.",
-      );
+      console.error("[push] requestPermission failed", err);
+      throw err instanceof Error ? err : new Error(String(err));
     }
   }
   if (permission !== "granted") {
