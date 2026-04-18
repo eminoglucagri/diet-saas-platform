@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
       : "";
 
     const system = `Sen Türk mutfağına hakim bir diyetisyensin. Bir öğünü, aynı kalori ve makro aralığında, danışanın alerjilerine, tercihlerine ve uyguladığı diyet metoduna uygun bir alternatifle değiştirirsin. SADECE JSON döner.${methodLines}`;
-    const user = `Danışanın aktif planındaki şu öğünü değiştirmek istiyor:
+    const baseUser = `Danışanın aktif planındaki şu öğünü değiştirmek istiyor:
 
 Mevcut öğün: ${targetMeal.name}
 İçerik: ${targetMeal.items.join(", ")}
@@ -65,8 +65,54 @@ JSON şeması:
   }
 }`;
 
-    const text = await callLovableAI({ system, user, json: true });
-    const result = extractJSON<{ alternative: unknown }>(text);
+    // Validation: yasak yiyecek + alerji ihlali kontrolü
+    const forbidden: string[] = [
+      ...(restr?.avoid ?? []),
+      ...(plan.phase === "Eliminasyon (2-6 hafta)" ? (restr?.avoid_phase1 ?? []) : []),
+    ].map((s) => s.toLowerCase().trim()).filter(Boolean);
+    const allergyList = (ctx.profile.allergies ?? []).map((a) => a.toLowerCase().trim()).filter(Boolean);
+    const targetCal = targetMeal.calories;
+
+    function validate(parsed: any): { ok: boolean; issues: string[] } {
+      const issues: string[] = [];
+      const alt = parsed?.alternative;
+      if (!alt || !Array.isArray(alt.items)) {
+        issues.push("Alternatif şeması eksik");
+        return { ok: false, issues };
+      }
+      for (const item of alt.items) {
+        const il = String(item).toLowerCase();
+        for (const f of forbidden) {
+          if (il.includes(f)) issues.push(`Yasak yiyecek: "${item}" (${f})`);
+        }
+        for (const a of allergyList) {
+          if (il.includes(a)) issues.push(`Alerji ihlali: "${item}" (${a})`);
+        }
+      }
+      if (targetCal && alt.calories) {
+        const dev = Math.abs(alt.calories - targetCal) / targetCal;
+        if (dev > 0.15) issues.push(`Kalori sapması: ${alt.calories} kcal (hedef ~${targetCal}, ±%15 dışı)`);
+      }
+      return { ok: issues.length === 0, issues };
+    }
+
+    const maxAttempts = 3;
+    let result: any = null;
+    let lastIssues: string[] = [];
+    let attempts = 0;
+
+    for (let i = 0; i < maxAttempts; i++) {
+      attempts++;
+      const userPrompt = i === 0
+        ? baseUser
+        : `${baseUser}\n\nÖNCEKİ DENEMENDE ŞU SORUNLAR VARDI, BUNLARI DÜZELT:\n- ${lastIssues.join("\n- ")}\n\nYasak yiyecekleri ve alerjenleri ASLA önerme.`;
+      const text = await callLovableAI({ system, user: userPrompt, json: true });
+      result = extractJSON<{ alternative: unknown }>(text);
+      const v = validate(result);
+      if (v.ok) { lastIssues = []; break; }
+      lastIssues = v.issues;
+      console.log(`[ai-meal-swap] attempt ${attempts} failed:`, v.issues);
+    }
 
     return new Response(
       JSON.stringify({
@@ -75,6 +121,7 @@ JSON şeması:
         plan_id: plan.id,
         day_index,
         meal_index,
+        validation: { ok: lastIssues.length === 0, attempts, issues: lastIssues },
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );

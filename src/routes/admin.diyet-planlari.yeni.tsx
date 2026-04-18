@@ -129,6 +129,9 @@ function NewPlanWizard() {
         toast.info(`Plan ${v.attempts}. denemede metod kurallarına uygun şekilde üretildi.`);
       }
 
+      // Validation sonucunu plan_data içine göm — uyum rozeti için
+      const planWithValidation = { ...data.plan, validation: v ?? null };
+
       const ins = await supabase.from("diet_plans").insert({
         client_id: clientId,
         title: data.plan.title ?? `${method.name} Planı`,
@@ -137,7 +140,7 @@ function NewPlanWizard() {
         protein_g: data.plan.protein_g ?? null,
         carbs_g: data.plan.carbs_g ?? null,
         fat_g: data.plan.fat_g ?? null,
-        plan_data: data.plan,
+        plan_data: planWithValidation,
         ai_generated: true,
         method_id: method.id,
         method_customizations: { notes: customNotes },
