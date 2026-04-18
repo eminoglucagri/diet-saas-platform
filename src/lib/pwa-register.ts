@@ -54,7 +54,17 @@ export function registerPwa() {
   // Dynamic import so the virtual module isn't required at build time on non-PWA builds.
   void (async () => {
     try {
-      const { registerSW } = await import(/* @vite-ignore */ "virtual:pwa-register");
+      // Hide the specifier from Vite's static import analysis — the virtual
+      // module only exists in production builds where vite-plugin-pwa runs.
+      const mod = "virtual:pwa-" + "register";
+      const { registerSW } = (await import(/* @vite-ignore */ mod)) as {
+        registerSW: (opts: {
+          immediate?: boolean;
+          onNeedRefresh?: () => void;
+          onOfflineReady?: () => void;
+          onRegisterError?: (error: unknown) => void;
+        }) => (reload?: boolean) => Promise<void>;
+      };
       const updateSW = registerSW({
         immediate: true,
         onNeedRefresh() {
