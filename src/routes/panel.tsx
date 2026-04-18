@@ -151,6 +151,7 @@ function PanelLayout() {
       </nav>
 
       <OfflineBadge />
+      <NotificationPermissionPrompt userId={user.id} />
     </div>
   );
 }
