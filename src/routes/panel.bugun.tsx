@@ -75,9 +75,11 @@ function BugunPage() {
   const [plan, setPlan] = useState<Plan>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [summary, setSummary] = useState<Summary>(null);
+  const [clientId, setClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState<string | null>(null);
   const [deviationOpen, setDeviationOpen] = useState<Meal | null>(null);
+  const [photoOpen, setPhotoOpen] = useState<Meal | null>(null);
   const [devKcal, setDevKcal] = useState("");
   const [devNotes, setDevNotes] = useState("");
 
@@ -94,6 +96,7 @@ function BugunPage() {
       setPlan(result.plan as Plan);
       setMeals(result.meals as Meal[]);
       setSummary(result.summary as Summary);
+      setClientId(result.clientId);
     } catch (e) {
       console.error(e);
     } finally {
