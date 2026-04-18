@@ -656,7 +656,7 @@ export const getEngagementSeries = createServerFn({ method: "POST" })
         compliance_pct: r?.compliance_pct != null ? Number(r.compliance_pct) : null,
         deviation_kcal: r?.deviation_kcal != null ? Number(r.deviation_kcal) : null,
         meals_logged: r?.meals_logged ?? 0,
-        meals_total: r?.meals_total ?? 0,
+      meals_total: r?.meals_total ?? 0,
       });
     }
 
@@ -680,4 +680,97 @@ export const getEngagementSeries = createServerFn({ method: "POST" })
       series,
       stats: { engaged, partial, silent, no_data: noData, silent_streak: silentStreak },
     };
+  });
+
+// ============================================
+// 10. Get attention clients — staff dashboard widget
+// Returns active clients ranked by silent_streak desc + low compliance.
+// ============================================
+export const getAttentionClients = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator((input: { limit?: number } | undefined) => input ?? {})
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const limit = Math.min(Math.max(data.limit ?? 20, 5), 50);
+
+    // Verify staff
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+    const isStaff = roles?.some((r) => r.role === "dietitian" || r.role === "super_admin");
+    if (!isStaff) throw new Error("Yetkisiz");
+
+    // Active clients with active plan
+    const { data: clients } = await supabase
+      .from("clients")
+      .select("id, full_name, phone")
+      .eq("is_active", true);
+
+    if (!clients || clients.length === 0) return { items: [] };
+
+    const today = new Date();
+    const fromIso = new Date(today.getTime() - 7 * 86400000).toISOString().slice(0, 10);
+
+    // Pull last summary per client (most recent within last 14 days for streak; last 7 for avg)
+    const since = new Date(today.getTime() - 14 * 86400000).toISOString().slice(0, 10);
+    const { data: sums } = await supabase
+      .from("daily_compliance_summary")
+      .select("client_id, summary_date, engagement_status, compliance_pct, silent_days_streak")
+      .gte("summary_date", since)
+      .order("summary_date", { ascending: false });
+
+    type Item = {
+      client_id: string;
+      full_name: string;
+      phone: string | null;
+      silent_streak: number;
+      compliance_7d: number | null;
+      last_summary_date: string | null;
+      severity: "high" | "medium" | "low" | "ok";
+    };
+    const out: Item[] = [];
+
+    for (const c of clients) {
+      const rows = (sums ?? []).filter((s) => s.client_id === c.id);
+      const latest = rows[0];
+      const silentStreak = latest?.silent_days_streak ?? 0;
+      const last7 = rows.filter((r) => r.summary_date >= fromIso && r.compliance_pct != null);
+      const avg7 =
+        last7.length > 0
+          ? Math.round(
+              (last7.reduce((s, r) => s + Number(r.compliance_pct), 0) / last7.length) * 10
+            ) / 10
+          : null;
+      const severity: Item["severity"] =
+        silentStreak >= 7
+          ? "high"
+          : silentStreak >= 5
+          ? "medium"
+          : silentStreak >= 3
+          ? "low"
+          : avg7 != null && avg7 < 50
+          ? "low"
+          : "ok";
+      if (severity !== "ok") {
+        out.push({
+          client_id: c.id,
+          full_name: c.full_name,
+          phone: c.phone,
+          silent_streak: silentStreak,
+          compliance_7d: avg7,
+          last_summary_date: latest?.summary_date ?? null,
+          severity,
+        });
+      }
+    }
+
+    out.sort((a, b) => {
+      const sevRank = { high: 3, medium: 2, low: 1, ok: 0 } as const;
+      if (sevRank[a.severity] !== sevRank[b.severity]) return sevRank[b.severity] - sevRank[a.severity];
+      if (a.silent_streak !== b.silent_streak) return b.silent_streak - a.silent_streak;
+      return (a.compliance_7d ?? 0) - (b.compliance_7d ?? 0);
+    });
+
+    return { items: out.slice(0, limit) };
   });
