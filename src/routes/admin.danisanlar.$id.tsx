@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Plus, Trash2, Loader2, Sparkles, AlertTriangle, ClipboardList, ShieldCheck, ChevronRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from "recharts";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { EngagementHeatmap } from "@/components/admin/EngagementHeatmap";
+import { SilentClientBanner } from "@/components/admin/SilentClientBanner";
+import { PlanStatusControl } from "@/components/admin/PlanStatusControl";
+import { getEngagementSeries } from "@/server/adaptive.functions";
 
 export const Route = createFileRoute("/admin/danisanlar/$id")({
   component: ClientDetail,
