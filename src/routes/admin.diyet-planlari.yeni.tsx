@@ -138,14 +138,18 @@ function NewPlanWizard() {
         await supabase.from("diet_plans").update({ is_active: false }).eq("client_id", clientId).eq("is_active", true);
       }
 
+      const toInt = (v: unknown): number | null => {
+        const n = typeof v === "number" ? v : Number(v);
+        return Number.isFinite(n) ? Math.round(n) : null;
+      };
       const ins = await supabase.from("diet_plans").insert({
         client_id: clientId,
         title: data.plan.title ?? `${method.name} Planı`,
         description: data.plan.description ?? null,
-        daily_calorie_target: Number(calories),
-        protein_g: data.plan.protein_g ?? null,
-        carbs_g: data.plan.carbs_g ?? null,
-        fat_g: data.plan.fat_g ?? null,
+        daily_calorie_target: toInt(calories),
+        protein_g: toInt(data.plan.protein_g),
+        carbs_g: toInt(data.plan.carbs_g),
+        fat_g: toInt(data.plan.fat_g),
         plan_data: planWithValidation,
         ai_generated: true,
         is_active: true,
