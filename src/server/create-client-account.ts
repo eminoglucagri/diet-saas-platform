@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { attachSupabaseAuth } from "@/integrations/supabase/attach-auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const inputSchema = z.object({
@@ -25,7 +26,7 @@ function generatePassword(length = 12): string {
 }
 
 export const createClientAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
     // Verify caller is staff (dietitian or super_admin)
