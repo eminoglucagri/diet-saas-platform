@@ -10,25 +10,36 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as RandevuRouteImport } from './routes/randevu'
+import { Route as OnDegerlendirmeRouteImport } from './routes/on-degerlendirme'
 import { Route as KvkkRouteImport } from './routes/kvkk'
 import { Route as KayitRouteImport } from './routes/kayit'
 import { Route as IletisimRouteImport } from './routes/iletisim'
 import { Route as HizmetlerRouteImport } from './routes/hizmetler'
+import { Route as HesaplayicilarRouteImport } from './routes/hesaplayicilar'
 import { Route as HakkimdaRouteImport } from './routes/hakkimda'
 import { Route as GirisRouteImport } from './routes/giris'
 import { Route as CerezPolitikasiRouteImport } from './routes/cerez-politikasi'
 import { Route as BlogRouteImport } from './routes/blog'
+import { Route as BasariHikayeleriRouteImport } from './routes/basari-hikayeleri'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as PanelIndexRouteImport } from './routes/panel.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as HesaplayicilarMakroRouteImport } from './routes/hesaplayicilar.makro'
+import { Route as HesaplayicilarKaloriRouteImport } from './routes/hesaplayicilar.kalori'
+import { Route as HesaplayicilarIdealKiloRouteImport } from './routes/hesaplayicilar.ideal-kilo'
+import { Route as HesaplayicilarBmrRouteImport } from './routes/hesaplayicilar.bmr'
+import { Route as HesaplayicilarBkiRouteImport } from './routes/hesaplayicilar.bki'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AdminTariflerIndexRouteImport } from './routes/admin.tarifler.index'
+import { Route as AdminSertifikalarIndexRouteImport } from './routes/admin.sertifikalar.index'
 import { Route as AdminRandevularIndexRouteImport } from './routes/admin.randevular.index'
+import { Route as AdminLeadlerIndexRouteImport } from './routes/admin.leadler.index'
 import { Route as AdminDiyetPlanlariIndexRouteImport } from './routes/admin.diyet-planlari.index'
 import { Route as AdminDanisanlarIndexRouteImport } from './routes/admin.danisanlar.index'
 import { Route as AdminBlogIndexRouteImport } from './routes/admin.blog.index'
+import { Route as AdminBasariHikayeleriIndexRouteImport } from './routes/admin.basari-hikayeleri.index'
 import { Route as AdminAyarlarIndexRouteImport } from './routes/admin.ayarlar.index'
 import { Route as AdminDiyetPlanlariYeniRouteImport } from './routes/admin.diyet-planlari.yeni'
 import { Route as AdminDiyetPlanlariIdRouteImport } from './routes/admin.diyet-planlari.$id'
@@ -40,6 +51,11 @@ import { Route as AdminBlogIdRouteImport } from './routes/admin.blog.$id'
 const RandevuRoute = RandevuRouteImport.update({
   id: '/randevu',
   path: '/randevu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnDegerlendirmeRoute = OnDegerlendirmeRouteImport.update({
+  id: '/on-degerlendirme',
+  path: '/on-degerlendirme',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KvkkRoute = KvkkRouteImport.update({
@@ -62,6 +78,11 @@ const HizmetlerRoute = HizmetlerRouteImport.update({
   path: '/hizmetler',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HesaplayicilarRoute = HesaplayicilarRouteImport.update({
+  id: '/hesaplayicilar',
+  path: '/hesaplayicilar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HakkimdaRoute = HakkimdaRouteImport.update({
   id: '/hakkimda',
   path: '/hakkimda',
@@ -80,6 +101,11 @@ const CerezPolitikasiRoute = CerezPolitikasiRouteImport.update({
 const BlogRoute = BlogRouteImport.update({
   id: '/blog',
   path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BasariHikayeleriRoute = BasariHikayeleriRouteImport.update({
+  id: '/basari-hikayeleri',
+  path: '/basari-hikayeleri',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -107,6 +133,31 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const HesaplayicilarMakroRoute = HesaplayicilarMakroRouteImport.update({
+  id: '/makro',
+  path: '/makro',
+  getParentRoute: () => HesaplayicilarRoute,
+} as any)
+const HesaplayicilarKaloriRoute = HesaplayicilarKaloriRouteImport.update({
+  id: '/kalori',
+  path: '/kalori',
+  getParentRoute: () => HesaplayicilarRoute,
+} as any)
+const HesaplayicilarIdealKiloRoute = HesaplayicilarIdealKiloRouteImport.update({
+  id: '/ideal-kilo',
+  path: '/ideal-kilo',
+  getParentRoute: () => HesaplayicilarRoute,
+} as any)
+const HesaplayicilarBmrRoute = HesaplayicilarBmrRouteImport.update({
+  id: '/bmr',
+  path: '/bmr',
+  getParentRoute: () => HesaplayicilarRoute,
+} as any)
+const HesaplayicilarBkiRoute = HesaplayicilarBkiRouteImport.update({
+  id: '/bki',
+  path: '/bki',
+  getParentRoute: () => HesaplayicilarRoute,
+} as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -117,9 +168,19 @@ const AdminTariflerIndexRoute = AdminTariflerIndexRouteImport.update({
   path: '/tarifler/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSertifikalarIndexRoute = AdminSertifikalarIndexRouteImport.update({
+  id: '/sertifikalar/',
+  path: '/sertifikalar/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminRandevularIndexRoute = AdminRandevularIndexRouteImport.update({
   id: '/randevular/',
   path: '/randevular/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLeadlerIndexRoute = AdminLeadlerIndexRouteImport.update({
+  id: '/leadler/',
+  path: '/leadler/',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminDiyetPlanlariIndexRoute = AdminDiyetPlanlariIndexRouteImport.update({
@@ -137,6 +198,12 @@ const AdminBlogIndexRoute = AdminBlogIndexRouteImport.update({
   path: '/blog/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBasariHikayeleriIndexRoute =
+  AdminBasariHikayeleriIndexRouteImport.update({
+    id: '/basari-hikayeleri/',
+    path: '/basari-hikayeleri/',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const AdminAyarlarIndexRoute = AdminAyarlarIndexRouteImport.update({
   id: '/ayarlar/',
   path: '/ayarlar/',
@@ -176,16 +243,24 @@ const AdminBlogIdRoute = AdminBlogIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/basari-hikayeleri': typeof BasariHikayeleriRoute
   '/blog': typeof BlogRouteWithChildren
   '/cerez-politikasi': typeof CerezPolitikasiRoute
   '/giris': typeof GirisRoute
   '/hakkimda': typeof HakkimdaRoute
+  '/hesaplayicilar': typeof HesaplayicilarRouteWithChildren
   '/hizmetler': typeof HizmetlerRoute
   '/iletisim': typeof IletisimRoute
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
+  '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/randevu': typeof RandevuRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
+  '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
+  '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
+  '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
+  '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -196,24 +271,35 @@ export interface FileRoutesByFullPath {
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
   '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
+  '/admin/basari-hikayeleri/': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/danisanlar/': typeof AdminDanisanlarIndexRoute
   '/admin/diyet-planlari/': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/leadler/': typeof AdminLeadlerIndexRoute
   '/admin/randevular/': typeof AdminRandevularIndexRoute
+  '/admin/sertifikalar/': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/basari-hikayeleri': typeof BasariHikayeleriRoute
   '/blog': typeof BlogRouteWithChildren
   '/cerez-politikasi': typeof CerezPolitikasiRoute
   '/giris': typeof GirisRoute
   '/hakkimda': typeof HakkimdaRoute
+  '/hesaplayicilar': typeof HesaplayicilarRouteWithChildren
   '/hizmetler': typeof HizmetlerRoute
   '/iletisim': typeof IletisimRoute
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
+  '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/randevu': typeof RandevuRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
+  '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
+  '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
+  '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
+  '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/admin': typeof AdminIndexRoute
   '/panel': typeof PanelIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
@@ -224,26 +310,37 @@ export interface FileRoutesByTo {
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
   '/admin/ayarlar': typeof AdminAyarlarIndexRoute
+  '/admin/basari-hikayeleri': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog': typeof AdminBlogIndexRoute
   '/admin/danisanlar': typeof AdminDanisanlarIndexRoute
   '/admin/diyet-planlari': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/leadler': typeof AdminLeadlerIndexRoute
   '/admin/randevular': typeof AdminRandevularIndexRoute
+  '/admin/sertifikalar': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler': typeof AdminTariflerIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/basari-hikayeleri': typeof BasariHikayeleriRoute
   '/blog': typeof BlogRouteWithChildren
   '/cerez-politikasi': typeof CerezPolitikasiRoute
   '/giris': typeof GirisRoute
   '/hakkimda': typeof HakkimdaRoute
+  '/hesaplayicilar': typeof HesaplayicilarRouteWithChildren
   '/hizmetler': typeof HizmetlerRoute
   '/iletisim': typeof IletisimRoute
   '/kayit': typeof KayitRoute
   '/kvkk': typeof KvkkRoute
+  '/on-degerlendirme': typeof OnDegerlendirmeRoute
   '/randevu': typeof RandevuRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/hesaplayicilar/bki': typeof HesaplayicilarBkiRoute
+  '/hesaplayicilar/bmr': typeof HesaplayicilarBmrRoute
+  '/hesaplayicilar/ideal-kilo': typeof HesaplayicilarIdealKiloRoute
+  '/hesaplayicilar/kalori': typeof HesaplayicilarKaloriRoute
+  '/hesaplayicilar/makro': typeof HesaplayicilarMakroRoute
   '/admin/': typeof AdminIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
@@ -254,10 +351,13 @@ export interface FileRoutesById {
   '/admin/diyet-planlari/$id': typeof AdminDiyetPlanlariIdRoute
   '/admin/diyet-planlari/yeni': typeof AdminDiyetPlanlariYeniRoute
   '/admin/ayarlar/': typeof AdminAyarlarIndexRoute
+  '/admin/basari-hikayeleri/': typeof AdminBasariHikayeleriIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/danisanlar/': typeof AdminDanisanlarIndexRoute
   '/admin/diyet-planlari/': typeof AdminDiyetPlanlariIndexRoute
+  '/admin/leadler/': typeof AdminLeadlerIndexRoute
   '/admin/randevular/': typeof AdminRandevularIndexRoute
+  '/admin/sertifikalar/': typeof AdminSertifikalarIndexRoute
   '/admin/tarifler/': typeof AdminTariflerIndexRoute
 }
 export interface FileRouteTypes {
@@ -265,16 +365,24 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/basari-hikayeleri'
     | '/blog'
     | '/cerez-politikasi'
     | '/giris'
     | '/hakkimda'
+    | '/hesaplayicilar'
     | '/hizmetler'
     | '/iletisim'
     | '/kayit'
     | '/kvkk'
+    | '/on-degerlendirme'
     | '/randevu'
     | '/blog/$slug'
+    | '/hesaplayicilar/bki'
+    | '/hesaplayicilar/bmr'
+    | '/hesaplayicilar/ideal-kilo'
+    | '/hesaplayicilar/kalori'
+    | '/hesaplayicilar/makro'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -285,24 +393,35 @@ export interface FileRouteTypes {
     | '/admin/diyet-planlari/$id'
     | '/admin/diyet-planlari/yeni'
     | '/admin/ayarlar/'
+    | '/admin/basari-hikayeleri/'
     | '/admin/blog/'
     | '/admin/danisanlar/'
     | '/admin/diyet-planlari/'
+    | '/admin/leadler/'
     | '/admin/randevular/'
+    | '/admin/sertifikalar/'
     | '/admin/tarifler/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/basari-hikayeleri'
     | '/blog'
     | '/cerez-politikasi'
     | '/giris'
     | '/hakkimda'
+    | '/hesaplayicilar'
     | '/hizmetler'
     | '/iletisim'
     | '/kayit'
     | '/kvkk'
+    | '/on-degerlendirme'
     | '/randevu'
     | '/blog/$slug'
+    | '/hesaplayicilar/bki'
+    | '/hesaplayicilar/bmr'
+    | '/hesaplayicilar/ideal-kilo'
+    | '/hesaplayicilar/kalori'
+    | '/hesaplayicilar/makro'
     | '/admin'
     | '/panel'
     | '/superadmin'
@@ -313,25 +432,36 @@ export interface FileRouteTypes {
     | '/admin/diyet-planlari/$id'
     | '/admin/diyet-planlari/yeni'
     | '/admin/ayarlar'
+    | '/admin/basari-hikayeleri'
     | '/admin/blog'
     | '/admin/danisanlar'
     | '/admin/diyet-planlari'
+    | '/admin/leadler'
     | '/admin/randevular'
+    | '/admin/sertifikalar'
     | '/admin/tarifler'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/basari-hikayeleri'
     | '/blog'
     | '/cerez-politikasi'
     | '/giris'
     | '/hakkimda'
+    | '/hesaplayicilar'
     | '/hizmetler'
     | '/iletisim'
     | '/kayit'
     | '/kvkk'
+    | '/on-degerlendirme'
     | '/randevu'
     | '/blog/$slug'
+    | '/hesaplayicilar/bki'
+    | '/hesaplayicilar/bmr'
+    | '/hesaplayicilar/ideal-kilo'
+    | '/hesaplayicilar/kalori'
+    | '/hesaplayicilar/makro'
     | '/admin/'
     | '/panel/'
     | '/superadmin/'
@@ -342,24 +472,30 @@ export interface FileRouteTypes {
     | '/admin/diyet-planlari/$id'
     | '/admin/diyet-planlari/yeni'
     | '/admin/ayarlar/'
+    | '/admin/basari-hikayeleri/'
     | '/admin/blog/'
     | '/admin/danisanlar/'
     | '/admin/diyet-planlari/'
+    | '/admin/leadler/'
     | '/admin/randevular/'
+    | '/admin/sertifikalar/'
     | '/admin/tarifler/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
+  BasariHikayeleriRoute: typeof BasariHikayeleriRoute
   BlogRoute: typeof BlogRouteWithChildren
   CerezPolitikasiRoute: typeof CerezPolitikasiRoute
   GirisRoute: typeof GirisRoute
   HakkimdaRoute: typeof HakkimdaRoute
+  HesaplayicilarRoute: typeof HesaplayicilarRouteWithChildren
   HizmetlerRoute: typeof HizmetlerRoute
   IletisimRoute: typeof IletisimRoute
   KayitRoute: typeof KayitRoute
   KvkkRoute: typeof KvkkRoute
+  OnDegerlendirmeRoute: typeof OnDegerlendirmeRoute
   RandevuRoute: typeof RandevuRoute
   PanelIndexRoute: typeof PanelIndexRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
@@ -372,6 +508,13 @@ declare module '@tanstack/react-router' {
       path: '/randevu'
       fullPath: '/randevu'
       preLoaderRoute: typeof RandevuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/on-degerlendirme': {
+      id: '/on-degerlendirme'
+      path: '/on-degerlendirme'
+      fullPath: '/on-degerlendirme'
+      preLoaderRoute: typeof OnDegerlendirmeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kvkk': {
@@ -402,6 +545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HizmetlerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hesaplayicilar': {
+      id: '/hesaplayicilar'
+      path: '/hesaplayicilar'
+      fullPath: '/hesaplayicilar'
+      preLoaderRoute: typeof HesaplayicilarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hakkimda': {
       id: '/hakkimda'
       path: '/hakkimda'
@@ -428,6 +578,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/blog'
       preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/basari-hikayeleri': {
+      id: '/basari-hikayeleri'
+      path: '/basari-hikayeleri'
+      fullPath: '/basari-hikayeleri'
+      preLoaderRoute: typeof BasariHikayeleriRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -465,6 +622,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/hesaplayicilar/makro': {
+      id: '/hesaplayicilar/makro'
+      path: '/makro'
+      fullPath: '/hesaplayicilar/makro'
+      preLoaderRoute: typeof HesaplayicilarMakroRouteImport
+      parentRoute: typeof HesaplayicilarRoute
+    }
+    '/hesaplayicilar/kalori': {
+      id: '/hesaplayicilar/kalori'
+      path: '/kalori'
+      fullPath: '/hesaplayicilar/kalori'
+      preLoaderRoute: typeof HesaplayicilarKaloriRouteImport
+      parentRoute: typeof HesaplayicilarRoute
+    }
+    '/hesaplayicilar/ideal-kilo': {
+      id: '/hesaplayicilar/ideal-kilo'
+      path: '/ideal-kilo'
+      fullPath: '/hesaplayicilar/ideal-kilo'
+      preLoaderRoute: typeof HesaplayicilarIdealKiloRouteImport
+      parentRoute: typeof HesaplayicilarRoute
+    }
+    '/hesaplayicilar/bmr': {
+      id: '/hesaplayicilar/bmr'
+      path: '/bmr'
+      fullPath: '/hesaplayicilar/bmr'
+      preLoaderRoute: typeof HesaplayicilarBmrRouteImport
+      parentRoute: typeof HesaplayicilarRoute
+    }
+    '/hesaplayicilar/bki': {
+      id: '/hesaplayicilar/bki'
+      path: '/bki'
+      fullPath: '/hesaplayicilar/bki'
+      preLoaderRoute: typeof HesaplayicilarBkiRouteImport
+      parentRoute: typeof HesaplayicilarRoute
+    }
     '/blog/$slug': {
       id: '/blog/$slug'
       path: '/$slug'
@@ -479,11 +671,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTariflerIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/sertifikalar/': {
+      id: '/admin/sertifikalar/'
+      path: '/sertifikalar'
+      fullPath: '/admin/sertifikalar/'
+      preLoaderRoute: typeof AdminSertifikalarIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/randevular/': {
       id: '/admin/randevular/'
       path: '/randevular'
       fullPath: '/admin/randevular/'
       preLoaderRoute: typeof AdminRandevularIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/leadler/': {
+      id: '/admin/leadler/'
+      path: '/leadler'
+      fullPath: '/admin/leadler/'
+      preLoaderRoute: typeof AdminLeadlerIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/diyet-planlari/': {
@@ -505,6 +711,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/admin/blog/'
       preLoaderRoute: typeof AdminBlogIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/basari-hikayeleri/': {
+      id: '/admin/basari-hikayeleri/'
+      path: '/basari-hikayeleri'
+      fullPath: '/admin/basari-hikayeleri/'
+      preLoaderRoute: typeof AdminBasariHikayeleriIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/ayarlar/': {
@@ -568,10 +781,13 @@ interface AdminRouteChildren {
   AdminDiyetPlanlariIdRoute: typeof AdminDiyetPlanlariIdRoute
   AdminDiyetPlanlariYeniRoute: typeof AdminDiyetPlanlariYeniRoute
   AdminAyarlarIndexRoute: typeof AdminAyarlarIndexRoute
+  AdminBasariHikayeleriIndexRoute: typeof AdminBasariHikayeleriIndexRoute
   AdminBlogIndexRoute: typeof AdminBlogIndexRoute
   AdminDanisanlarIndexRoute: typeof AdminDanisanlarIndexRoute
   AdminDiyetPlanlariIndexRoute: typeof AdminDiyetPlanlariIndexRoute
+  AdminLeadlerIndexRoute: typeof AdminLeadlerIndexRoute
   AdminRandevularIndexRoute: typeof AdminRandevularIndexRoute
+  AdminSertifikalarIndexRoute: typeof AdminSertifikalarIndexRoute
   AdminTariflerIndexRoute: typeof AdminTariflerIndexRoute
 }
 
@@ -584,10 +800,13 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDiyetPlanlariIdRoute: AdminDiyetPlanlariIdRoute,
   AdminDiyetPlanlariYeniRoute: AdminDiyetPlanlariYeniRoute,
   AdminAyarlarIndexRoute: AdminAyarlarIndexRoute,
+  AdminBasariHikayeleriIndexRoute: AdminBasariHikayeleriIndexRoute,
   AdminBlogIndexRoute: AdminBlogIndexRoute,
   AdminDanisanlarIndexRoute: AdminDanisanlarIndexRoute,
   AdminDiyetPlanlariIndexRoute: AdminDiyetPlanlariIndexRoute,
+  AdminLeadlerIndexRoute: AdminLeadlerIndexRoute,
   AdminRandevularIndexRoute: AdminRandevularIndexRoute,
+  AdminSertifikalarIndexRoute: AdminSertifikalarIndexRoute,
   AdminTariflerIndexRoute: AdminTariflerIndexRoute,
 }
 
@@ -603,17 +822,40 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
+interface HesaplayicilarRouteChildren {
+  HesaplayicilarBkiRoute: typeof HesaplayicilarBkiRoute
+  HesaplayicilarBmrRoute: typeof HesaplayicilarBmrRoute
+  HesaplayicilarIdealKiloRoute: typeof HesaplayicilarIdealKiloRoute
+  HesaplayicilarKaloriRoute: typeof HesaplayicilarKaloriRoute
+  HesaplayicilarMakroRoute: typeof HesaplayicilarMakroRoute
+}
+
+const HesaplayicilarRouteChildren: HesaplayicilarRouteChildren = {
+  HesaplayicilarBkiRoute: HesaplayicilarBkiRoute,
+  HesaplayicilarBmrRoute: HesaplayicilarBmrRoute,
+  HesaplayicilarIdealKiloRoute: HesaplayicilarIdealKiloRoute,
+  HesaplayicilarKaloriRoute: HesaplayicilarKaloriRoute,
+  HesaplayicilarMakroRoute: HesaplayicilarMakroRoute,
+}
+
+const HesaplayicilarRouteWithChildren = HesaplayicilarRoute._addFileChildren(
+  HesaplayicilarRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
+  BasariHikayeleriRoute: BasariHikayeleriRoute,
   BlogRoute: BlogRouteWithChildren,
   CerezPolitikasiRoute: CerezPolitikasiRoute,
   GirisRoute: GirisRoute,
   HakkimdaRoute: HakkimdaRoute,
+  HesaplayicilarRoute: HesaplayicilarRouteWithChildren,
   HizmetlerRoute: HizmetlerRoute,
   IletisimRoute: IletisimRoute,
   KayitRoute: KayitRoute,
   KvkkRoute: KvkkRoute,
+  OnDegerlendirmeRoute: OnDegerlendirmeRoute,
   RandevuRoute: RandevuRoute,
   PanelIndexRoute: PanelIndexRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
